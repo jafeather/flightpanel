@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Common fixes for a scoreboard
+    url: https://apolloautomation.github.io/gameday-scoreboard-main/support/
+    about: Common fixes for Wi-Fi, a blank board, resets and updates. Try these before opening an issue.

@@ -1,0 +1,16 @@
+# Apollo Automation Pulse for a HUB75 matrix on the scoreboard75 controller board. Same firmware as gameday.yaml, which targets the
+# MoonHub75 pinout; only the controller package differs.
+substitutions:
+  variant: "scoreboard75"
+  # Ships with a single 128x64 panel, so boot (and Factory Reset) as 128 wide.
+  default_panel_cols: "2"
+
+packages:
+  controller: !include controllers/scoreboard75.yaml
+  common: !include gameday-common.yaml
+
+# Lets ESPHome Device Builder adopt a panel it discovers: the adopted config
+# is a short file that pulls this one in from GitHub.
+dashboard_import:
+  package_import_url: github://ApolloAutomation/gameday-scoreboard-main/firmware/gameday-scoreboard75.yaml@main
+  import_full_config: false

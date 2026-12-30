@@ -1,0 +1,312 @@
+{
+  "about": "Ceilings in bytes for CI's Size budget job (scripts/size_budget.py). Seeded 2026-10-17 from dev's figures plus 10% (at least 1 KB). firmware: flash is the OTA image, static_ram the ELF's internal data RAM (ESPHome's RAM line). host: tests/heap_budget.cpp on the CI runner, json the JSON documents (PSRAM on the panel), heap everything else (internal RAM on the panel). flash: the build's figure plus about 3 KB, static_ram: the build's figure plus about 1 KB (2026-11-23), as internal RAM is the scarce one. loop_stack: the frames of the main loop's deepest known call chain (LOOP_CHAIN in size_budget.py), about half of the loop's 16 KB stack, so the rest is left for the calls below it and an interrupt. max_growth: the most one PR may add to a figure against the base branch; a PR that needs more carries the size-growth-ok label instead of raising it, and a PR into main fails unless it matches GROWTH_DEFAULTS in size_budget.py. Raise an entry only in the PR that needs it, and say why there.",
+  "max_growth": {
+    "flash": 40960,
+    "static_ram": 4096,
+    "json": 20480,
+    "heap": 20480
+  },
+  "firmware": {
+    "moonhub75": {
+      "flash": 3126800,
+      "static_ram": 150050,
+      "loop_stack": 8192
+    },
+    "moonhub75-2panel": {
+      "flash": 3126800,
+      "static_ram": 150050,
+      "loop_stack": 8192
+    },
+    "scoreboard75": {
+      "flash": 3099400,
+      "static_ram": 149200,
+      "loop_stack": 8192
+    }
+  },
+  "host": {
+    "app_golf_header": {
+      "heap": 3000,
+      "json": 24000
+    },
+    "app_nascar_header": {
+      "heap": 1600,
+      "json": 28400
+    },
+    "box_mlb_final": {
+      "heap": 2000,
+      "json": 18400
+    },
+    "box_nba_live": {
+      "heap": 2000,
+      "json": 17000
+    },
+    "box_nfl_final": {
+      "heap": 2000,
+      "json": 34800
+    },
+    "box_nhl_final": {
+      "heap": 2000,
+      "json": 30500
+    },
+    "creators_bluesky": {
+      "heap": 1024,
+      "json": 5400
+    },
+    "creators_github_repo": {
+      "heap": 1024,
+      "json": 5500
+    },
+    "creators_github_user": {
+      "heap": 1024,
+      "json": 5500
+    },
+    "creators_mastodon": {
+      "heap": 1024,
+      "json": 5400
+    },
+    "creators_youtube": {
+      "heap": 1024,
+      "json": 5900
+    },
+    "creators_youtube_error": {
+      "heap": 1024,
+      "json": 5900
+    },
+    "f1_athlete": {
+      "heap": 1024,
+      "json": 5519
+    },
+    "f1_circuit": {
+      "heap": 1144,
+      "json": 6420
+    },
+    "f1_constructor_standings": {
+      "heap": 1024,
+      "json": 6635
+    },
+    "f1_driver_standings": {
+      "heap": 1024,
+      "json": 11123
+    },
+    "f1_last_results": {
+      "heap": 1024,
+      "json": 16913
+    },
+    "f1_live_header": {
+      "heap": 1509,
+      "json": 77752
+    },
+    "f1_met_weather": {
+      "heap": 1024,
+      "json": 40800
+    },
+    "f1_next": {
+      "heap": 1088,
+      "json": 7520
+    },
+    "f1_weather": {
+      "heap": 1024,
+      "json": 5812
+    },
+    "flights_adsbdb": {
+      "heap": 1024,
+      "json": 5921
+    },
+    "flights_adsbfi": {
+      "heap": 1024,
+      "json": 6482
+    },
+    "flights_fr24_340": {
+      "heap": 1024,
+      "json": 5292
+    },
+    "flights_frame_256": {
+      "heap": 4096,
+      "json": 1024
+    },
+    "flights_receiver_570": {
+      "heap": 1024,
+      "json": 6482
+    },
+    "flights_routeset": {
+      "heap": 1024,
+      "json": 6401
+    },
+    "golf_calendar": {
+      "heap": 1600,
+      "json": 15985
+    },
+    "markets_kraken": {
+      "heap": 1024,
+      "json": 5835
+    },
+    "markets_nasdaq": {
+      "heap": 1024,
+      "json": 6022
+    },
+    "markets_yahoo_spark": {
+      "heap": 1024,
+      "json": 29905
+    },
+    "poll_golf_header": {
+      "heap": 3000,
+      "json": 18447
+    },
+    "poll_hockeytech_game": {
+      "heap": 1056,
+      "json": 6996
+    },
+    "poll_milb_game": {
+      "heap": 1264,
+      "json": 9038
+    },
+    "poll_mlb_event": {
+      "heap": 1581,
+      "json": 14200
+    },
+    "poll_mlb_event_players": {
+      "heap": 2300,
+      "json": 14600
+    },
+    "poll_nba_event": {
+      "heap": 1648,
+      "json": 8052
+    },
+    "poll_nba_event_players": {
+      "heap": 2300,
+      "json": 9200
+    },
+    "poll_ncaa_event_players": {
+      "heap": 2000,
+      "json": 10400
+    },
+    "poll_ncaa_scoreboard": {
+      "heap": 1508,
+      "json": 221411
+    },
+    "poll_nfl_event": {
+      "heap": 1584,
+      "json": 9000
+    },
+    "poll_nhl_event": {
+      "heap": 1621,
+      "json": 7830
+    },
+    "poll_racing_header": {
+      "heap": 1600,
+      "json": 63288
+    },
+    "poll_soccer_event": {
+      "heap": 1850,
+      "json": 14444
+    },
+    "poll_soccer_event_players": {
+      "heap": 1700,
+      "json": 14700
+    },
+    "racing_calendar": {
+      "heap": 1600,
+      "json": 17922
+    },
+    "scan_hockeytech_day": {
+      "heap": 7168,
+      "json": 21177
+    },
+    "scan_milb_day": {
+      "heap": 13568,
+      "json": 61507
+    },
+    "scan_mlb_day": {
+      "heap": 1704,
+      "json": 7003
+    },
+    "scan_nba_day": {
+      "heap": 2424,
+      "json": 6794
+    },
+    "scan_ncaa_day": {
+      "heap": 7104,
+      "json": 16321
+    },
+    "scan_ncaa_live": {
+      "heap": 36186,
+      "json": 185850
+    },
+    "scan_nhl_day": {
+      "heap": 3824,
+      "json": 11460
+    },
+    "scan_soccer_day": {
+      "heap": 1792,
+      "json": 7023
+    },
+    "schedule_ncaa": {
+      "heap": 1936,
+      "json": 11116
+    },
+    "schedule_nfl": {
+      "heap": 1936,
+      "json": 6657
+    },
+    "team_day_ncaa": {
+      "heap": 1042,
+      "json": 6101
+    },
+    "team_far_milb": {
+      "heap": 1024,
+      "json": 27437
+    },
+    "team_hockeytech": {
+      "heap": 1744,
+      "json": 11922
+    },
+    "team_milb": {
+      "heap": 1744,
+      "json": 15671
+    },
+    "team_mlb": {
+      "heap": 1042,
+      "json": 16187
+    },
+    "team_nfl": {
+      "heap": 1042,
+      "json": 6277
+    },
+    "watch_mlb_day": {
+      "heap": 1800,
+      "json": 14122
+    },
+    "watch_ncaa_conference": {
+      "heap": 2500,
+      "json": 24172
+    },
+    "watch_nfl_day": {
+      "heap": 3600,
+      "json": 39624
+    },
+    "watch_soccer_day": {
+      "heap": 2800,
+      "json": 29621
+    },
+    "weather_air": {
+      "heap": 1024,
+      "json": 6027
+    },
+    "weather_alerts": {
+      "heap": 2176,
+      "json": 6856
+    },
+    "weather_forecast": {
+      "heap": 1024,
+      "json": 6928
+    },
+    "weather_met": {
+      "heap": 1024,
+      "json": 50500
+    },
+    "weather_radar": {
+      "heap": 1024,
+      "json": 6023
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# The small sky behind the Flight Tracker's drawn planes
+# (scripts/build_sprites.py). Original art for this project. b is a bird
+# and m the moon; the other letters keep their slots.
+@legend .cCbsm0123456789
+
+@frame sky.up 5x2 anchor 0,0 float
+b...b
+.bbb.
+
+@frame sky.down 5x2 anchor 0,0 float
+.bbb.
+b...b
+
+@frame sky.crescent 5x5 anchor 0,0 float
+...m.
+....m
+....m
+....m
+...m.
+
+@frame sky.half 5x5 anchor 0,0 float
+..mm.
+..mmm
+..mmm
+..mmm
+..mm.
+
+@frame sky.full 5x5 anchor 0,0 float
+.mmm.
+mmmmm
+mmmmm
+mmmmm
+.mmm.

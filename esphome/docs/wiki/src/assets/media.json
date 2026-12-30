@@ -1,0 +1,3694 @@
+[
+ {
+  "file": "panel/football-live-128x64.png",
+  "alt": "Live football board on a 128x64 panel",
+  "shows": "BUF 3, MIN 0, 8:44 2nd, 2nd & 5, the gold possession line, records, timeout pips and the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1944,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "During the game"
+   },
+   {
+    "page": "index.mdx",
+    "heading": null
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Wide: 128x64"
+   }
+  ]
+ },
+ {
+  "file": "panel/football-live-64x64.png",
+  "alt": "Live football board on one 64x64 panel",
+  "shows": "Badges side by side, the clock in the middle and the scores under it, ticker along the bottom.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1231,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "During the game"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Single: 64x64"
+   }
+  ]
+ },
+ {
+  "file": "panel/football-live-256x64.png",
+  "alt": "Live football board across four panels",
+  "shows": "The board spread across 256x64: badges at the ends, scores and clock in the middle.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 2662,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "During the game"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Three or four wide: 192x64 and 256x64"
+   }
+  ]
+ },
+ {
+  "file": "panel/football-live-192x64.png",
+  "alt": "Live football board across three panels",
+  "shows": "The board spread across 192x64.",
+  "kind": "still",
+  "panel": "192x64",
+  "width": 768,
+  "height": 256,
+  "bytes": 2347,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "During the game"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Three or four wide: 192x64 and 256x64"
+   }
+  ]
+ },
+ {
+  "file": "panel/football-pregame-128x64.png",
+  "alt": "Next-game card before kickoff",
+  "shows": "CHI at ATL: Today, 12:00 PM in place of the score, records under the badges, odds in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2084,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Before the game"
+   },
+   {
+    "page": "using/modes.md",
+    "heading": "My team"
+   }
+  ]
+ },
+ {
+  "file": "panel/football-pregame-64x64.png",
+  "alt": "Next-game card on one 64x64 panel",
+  "shows": "Today and 12:00 PM under the two badges.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1511,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Before the game"
+   },
+   {
+    "page": "using/modes.md",
+    "heading": "My team"
+   }
+  ]
+ },
+ {
+  "file": "panel/baseball-live-128x64.png",
+  "alt": "Live baseball board on a 128x64 panel",
+  "shows": "Top 7th, the 2-1 count, the diamond with second base lit, 2 OUT, and the batting team's gold line.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1995,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/baseball-live-64x64.png",
+  "alt": "Live baseball board on one 64x64 panel",
+  "shows": "The inning above the scores, the diamond between them and the count in the ticker.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1233,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/baseball-final-128x64.png",
+  "alt": "Final baseball score",
+  "shows": "CHW 3, CLE 9 with records; the ticker leads with Final and the line score.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1964,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "The final"
+   }
+  ]
+ },
+ {
+  "file": "panel/basketball-live-128x64.png",
+  "alt": "Live basketball board on a 128x64 panel",
+  "shows": "IND 74, MIN 73, 8:27 3rd, records under the badges, the last play in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1922,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/basketball.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/basketball-live-64x64.png",
+  "alt": "Live basketball board on one 64x64 panel",
+  "shows": "The clock above the scores under the two badges.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1257,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/basketball.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/basketball-final-128x64.png",
+  "alt": "Final basketball score",
+  "shows": "IND 123, MIN 112 with records, Final in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1806,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/basketball.md",
+    "heading": "The final"
+   }
+  ]
+ },
+ {
+  "file": "panel/hockey-live-128x64.png",
+  "alt": "Live hockey board on a 128x64 panel",
+  "shows": "WPG 0, COL 0, 3:21 1st, records in W-L-OT, the last play in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1813,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/hockey-live-64x64.png",
+  "alt": "Live hockey board on one 64x64 panel",
+  "shows": "The period clock above the scores under the two badges.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1191,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "During the game"
+   }
+  ]
+ },
+ {
+  "file": "panel/soccer-live-128x64.png",
+  "alt": "Live soccer board on a 128x64 panel",
+  "shows": "BRA 1, MIR 1 at 90', W-D-L records, the latest goal row and a red-card mark.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2233,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/soccer.md",
+    "heading": "During the match"
+   }
+  ]
+ },
+ {
+  "file": "panel/soccer-live-64x64.png",
+  "alt": "Live soccer board on one 64x64 panel",
+  "shows": "The match minute above the scores, goals in the ticker.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1422,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/soccer.md",
+    "heading": "During the match"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-leaderboard-128x64.png",
+  "alt": "Golf leaderboard during a round",
+  "shows": "TOTO Japan Classic, Round 3 in green, six rows with place, name, red to par and holes played.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1452,
+  "differs": null,
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "During a round"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-leaderboard-64x64.png",
+  "alt": "Golf leaderboard on one 64x64 panel",
+  "shows": "Round 3 on top, six rows of place, name and score.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1027,
+  "differs": null,
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "During a round"
+   }
+  ]
+ },
+ {
+  "file": "panel/racing-order-128x64.png",
+  "alt": "Race running order during a session",
+  "shows": "US GP, Lap 34/56 in green, six rows with position, name, car number and gap.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1786,
+  "differs": null,
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/racing-order-64x64.png",
+  "alt": "Race running order on one 64x64 panel",
+  "shows": "Lap 34/56 on top and six rows of position and name.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 983,
+  "differs": null,
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/clock-card-128x64.png",
+  "alt": "Clock with the next game on a 128x64 panel",
+  "shows": "7:00 AM in team blue over Next: at ATL / Sun 12:00 PM, a game this week.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 671,
+  "differs": "Between seasons the next game shows its date in place of the day.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/modes.md",
+    "heading": "When nothing is on: the idle display"
+   },
+   {
+    "page": "using/brightness-and-clock.md",
+    "heading": "The off-season clock"
+   },
+   {
+    "page": "help/faq.md",
+    "heading": "My team's season is over. What does the panel show?"
+   }
+  ]
+ },
+ {
+  "file": "panel/clock-card-64x64.png",
+  "alt": "Clock with the date on one 64x64 panel",
+  "shows": "The time in team blue, the date under it and the next game in the ticker.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 402,
+  "differs": null,
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/modes.md",
+    "heading": "When nothing is on: the idle display"
+   },
+   {
+    "page": "using/brightness-and-clock.md",
+    "heading": "The off-season clock"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-touchdown-128x64.png",
+  "alt": "Touchdown splash on a 128x64 panel",
+  "shows": "The team's badge tile, +6 and TOUCHDOWN! in team blue.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1209,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Scoring splashes"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-touchdown-64x64.png",
+  "alt": "Touchdown splash on one 64x64 panel",
+  "shows": "Badge and +6 on top, TOUCHDOWN! under them.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 826,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-touchdown-256x64.png",
+  "alt": "Touchdown splash across four panels",
+  "shows": "Badge at the left, TOUCHDOWN! in the middle, +6 at the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 1578,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-touchdown-128x128.png",
+  "alt": "Touchdown splash on a 2x2 panel",
+  "shows": "The splash covering all four panels: badge, TOUCHDOWN! and +6 stacked.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 1718,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-field-goal-128x64.png",
+  "alt": "Field goal splash",
+  "shows": "Badge tile and +3 over FIELD GOAL! on a filled team-color background.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1637,
+  "differs": "Team badge in place of the team logo; a field goal has no fireworks.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Scoring splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-run-128x64.png",
+  "alt": "Run splash in baseball",
+  "shows": "Badge tile and +1 over RUN! on a filled team-color background.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1500,
+  "differs": "Team badge in place of the team logo; a single run has no fireworks.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "Runs, home runs, grand slams and walk-offs"
+   }
+  ]
+ },
+ {
+  "file": "panel/splash-goal-128x64.png",
+  "alt": "Hockey goal splash",
+  "shows": "Badge tile, +1 and GOAL! in team blue.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 725,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "Goal splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/touchdown-128x64.gif",
+  "alt": "A touchdown: the run play, then the splash",
+  "shows": "J.COOK 6 YD TD RUN with BUF 9 +6 over the play animation, then the TOUCHDOWN! splash.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 69815,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "index.mdx",
+    "heading": null
+   },
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   },
+   {
+    "page": "using/football.md",
+    "heading": "Scoring splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/touchdown-256x64.gif",
+  "alt": "A touchdown across four panels",
+  "shows": "The same run play over the wide field, then the splash spread across 256x64.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 78025,
+  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/ticker-128x64.gif",
+  "alt": "The ticker scrolling under a live board",
+  "shows": "Ball on BUF 6 and the last play scrolling along the bottom of the board.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 192179,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/ticker.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/second-area-scores-256x64.png",
+  "alt": "Today's scores beside the game on four panels",
+  "shows": "The game on the left half, an NBA final in the second area with its own ticker and tag.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3598,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   },
+   {
+    "page": "using/ticker.md",
+    "heading": "The second area's ticker"
+   }
+  ]
+ },
+ {
+  "file": "panel/second-area-team-256x64.png",
+  "alt": "A second team's game beside the first",
+  "shows": "The football game on the left half and a live hockey game on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3600,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   }
+  ]
+ },
+ {
+  "file": "panel/second-area-clock-128x128.png",
+  "alt": "Clock and date under the game on a 2x2 panel",
+  "shows": "The board on the top half; the clock, date and big ticker on the bottom half.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2992,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Two rows of two: 128x128"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   }
+  ]
+ },
+ {
+  "file": "panel/second-area-team-128x128.png",
+  "alt": "Two games on a 2x2 panel",
+  "shows": "The football game on top and a second team's hockey game below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 3643,
+  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "source": "make -C tests board",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-pass-128x64.gif",
+  "alt": "Touchdown pass animation on a 128x64 panel",
+  "shows": "24 YD TD PASS: the throw, the catch in the end zone, the celebration.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 62035,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-pass-256x64.gif",
+  "alt": "Touchdown pass animation across four panels",
+  "shows": "The pass play over the longer field of 256x64.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 82013,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Splashes"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-pass-64x64.gif",
+  "alt": "Touchdown pass animation on one 64x64 panel",
+  "shows": "The pass play on one panel, the caption in bigger letters.",
+  "kind": "animation",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 42342,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-run-128x64.gif",
+  "alt": "Rushing touchdown animation on a 128x64 panel",
+  "shows": "12 YD TD RUN: the runner breaks a tackle and scores.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 75543,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-field-goal-128x64.gif",
+  "alt": "Field goal animation on a 128x64 panel",
+  "shows": "47 YD FIELD GOAL: snap, kick, the rusher's leap and IT'S GOOD!",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 31945,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-field-goal-256x64.gif",
+  "alt": "Field goal animation across four panels",
+  "shows": "The field goal on the wide field.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 35370,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-home-run-128x64.gif",
+  "alt": "Home run animation on a 128x64 panel",
+  "shows": "2-RUN HOME RUN 410 FT CENTER: pitch, swing, the ball over the wall, the outfielder's leap.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 41215,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "Runs, home runs, grand slams and walk-offs"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-home-run-256x64.gif",
+  "alt": "Home run animation across four panels",
+  "shows": "The home run over the wider outfield.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 56295,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/baseball.md",
+    "heading": "Runs, home runs, grand slams and walk-offs"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-soccer-goal-128x64.gif",
+  "alt": "Soccer goal animation on a 128x64 panel",
+  "shows": "The shot, the diving keeper, the net bulging, the knee slide and GOOOOAAALLL.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 55477,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/soccer.md",
+    "heading": "Goal animation"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-soccer-goal-256x64.gif",
+  "alt": "Soccer goal animation across four panels",
+  "shows": "The goal with the longer GOOOOAAALLL of a 4-wide panel.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 82412,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/soccer.md",
+    "heading": "Goal animation"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-hockey-goal-128x64.gif",
+  "alt": "Hockey goal animation on a 128x64 panel",
+  "shows": "The slap shot, the net shaking, the red light and GOOOOAAALLL growing.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 58987,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "Goal animation"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-hockey-goal-64x64.gif",
+  "alt": "Hockey goal animation on one 64x64 panel",
+  "shows": "The goal on one panel with the shorter GOOOAL.",
+  "kind": "animation",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 37981,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "Goal animation"
+   }
+  ]
+ },
+ {
+  "file": "panel/play-hockey-goal-128x128.gif",
+  "alt": "Hockey goal animation on a 2x2 panel",
+  "shows": "The goal with double-size letters across four panels.",
+  "kind": "animation",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 96964,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/hockey.md",
+    "heading": "Goal animation"
+   }
+  ]
+ },
+ {
+  "file": "panel/field-view-128x64.png",
+  "alt": "Field view on a 128x64 panel",
+  "shows": "Scores on top, the field with the ball, the blue line of scrimmage and the yellow line to gain.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2270,
+  "differs": "The Try it sample game: HOME, AWAY and SAMPLE.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Field view"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Field view"
+   }
+  ]
+ },
+ {
+  "file": "panel/field-view-64x64.png",
+  "alt": "Field view on one 64x64 panel",
+  "shows": "Scores above a shorter field, down and distance under it.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1289,
+  "differs": "The Try it sample game: HOME, AWAY and SAMPLE.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Field view"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Field view"
+   }
+  ]
+ },
+ {
+  "file": "panel/field-view-256x64.png",
+  "alt": "Field view across four panels",
+  "shows": "The whole field with yard numbers, scores at both ends.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3508,
+  "differs": "The Try it sample game: HOME, AWAY and SAMPLE.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Field view"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Field view"
+   }
+  ]
+ },
+ {
+  "file": "panel/field-view-large-text-128x64.png",
+  "alt": "Field view with Large text",
+  "shows": "The same Field view with the bigger ticker letters.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2154,
+  "differs": "The Try it sample game: HOME, AWAY and SAMPLE.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/ticker.md",
+    "heading": "Text size"
+   }
+  ]
+ },
+ {
+  "file": "panel/game-details-128x64.png",
+  "alt": "Game details as the second area shows them",
+  "shows": "Down and distance, the field, the drive (6 plays, 41 yards, 3:12) and the win chances.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2361,
+  "differs": "The Try it sample game: HOME, AWAY and SAMPLE.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/football.md",
+    "heading": "Field view"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   }
+  ]
+ },
+ {
+  "file": "panel/startup-128x64.png",
+  "alt": "Start-up screen with Apollo and the progress bar",
+  "shows": "Apollo the dog beside APOLLO PULSE, the progress bar and Starting.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6827,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Plug it in"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   },
+   {
+    "page": "help/faq.md",
+    "heading": "Is Apollo Automation Pulse the Game Day Scoreboard?"
+   }
+  ]
+ },
+ {
+  "file": "panel/startup-64x64.gif",
+  "alt": "Start-up on one 64x64 panel",
+  "shows": "Apollo and the words taking turns while the bar fills.",
+  "kind": "animation",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 17114,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Plug it in"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/startup-256x64.png",
+  "alt": "Start-up screen across four panels",
+  "shows": "Apollo at the left end and the words beside him.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 8392,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/startup-128x128.png",
+  "alt": "Start-up screen on a 2x2 panel",
+  "shows": "Apollo in the middle of the top half, the words below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 7394,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/setup-qr-128x64.png",
+  "alt": "Setup screen: join the hotspot, then open 192.168.4.1",
+  "shows": "The code on the left; 1 Join Wi-Fi, Apollo Pulse 2f6a70, 2 Open 192.168.4.1 or scan the code on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1276,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Plug it in"
+   },
+   {
+    "page": "using/wifi.md",
+    "heading": "Adding a network"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   },
+   {
+    "page": "get-started/index.md",
+    "heading": "From the box to your team"
+   }
+  ]
+ },
+ {
+  "file": "panel/setup-qr-256x64.png",
+  "alt": "Setup screen across four panels",
+  "shows": "Apollo, the code and the two setup steps across 256x64.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 9249,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/setup-64x64.png",
+  "alt": "Setup card on one 64x64 panel",
+  "shows": "1 Join Wi-Fi, Apollo Pulse 2f6a70, 2 Scan or open 192.168.4.1, with the code at the bottom.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 841,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Plug it in"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/setup-starting-128x64.png",
+  "alt": "Setup starting the hotspot",
+  "shows": "SETUP, Starting hotspot beside Apollo.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6986,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/joining-128x64.png",
+  "alt": "Joining the home Wi-Fi",
+  "shows": "JOINING and the network's name beside Apollo.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6886,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Use the panel's hotspot"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/connecting-128x64.png",
+  "alt": "Connecting to the home Wi-Fi",
+  "shows": "Connecting and the network's name beside Apollo.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6930,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/cant-join-128x64.png",
+  "alt": "Can't join the Wi-Fi, with the setup steps",
+  "shows": "Can't join, then the hotspot's name, 192.168.4.1 and the code.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1313,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   },
+   {
+    "page": "help/troubleshooting.md",
+    "heading": "The panel won't join my Wi-Fi"
+   }
+  ]
+ },
+ {
+  "file": "panel/wifi-lost-128x64.png",
+  "alt": "Wi-Fi lost, reconnecting",
+  "shows": "Wi-Fi lost, reconnecting beside Apollo.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6974,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "New router or Wi-Fi password"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "When the Wi-Fi is the problem"
+   },
+   {
+    "page": "using/wifi.md",
+    "heading": "When Wi-Fi drops"
+   }
+  ]
+ },
+ {
+  "file": "panel/wifi-lost-fix-128x64.png",
+  "alt": "Wi-Fi lost, with the setup steps",
+  "shows": "Wi-Fi lost, then the hotspot's name, 192.168.4.1 and the code.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1308,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "New router or Wi-Fi password"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "When the Wi-Fi is the problem"
+   },
+   {
+    "page": "help/troubleshooting.md",
+    "heading": "The panel says Wi-Fi lost"
+   }
+  ]
+ },
+ {
+  "file": "panel/wifi-sign-in-128x64.png",
+  "alt": "Wi-Fi needs a sign-in",
+  "shows": "Wi-Fi needs sign-in, use home or a hotspot, beside the code for the device page.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1101,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "Use 2.4 GHz Wi-Fi"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "When the Wi-Fi is the problem"
+   }
+  ]
+ },
+ {
+  "file": "panel/unplug-rejoin-128x64.png",
+  "alt": "Unplug it to rejoin saved Wi-Fi",
+  "shows": "The setup code beside Unplug it to rejoin saved Wi-Fi.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1049,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "The panel remembers up to five networks"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/device-page-qr-128x64.png",
+  "alt": "To set it up, open the panel's address or scan the code",
+  "shows": "The code for the device page beside To set it up, open 192.168.1.50, or scan the code on the same Wi-Fi.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1261,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   },
+   {
+    "page": "get-started/index.md",
+    "heading": "From the box to your team"
+   }
+  ]
+ },
+ {
+  "file": "panel/connected-64x64.png",
+  "alt": "The panel's address on one 64x64 panel",
+  "shows": "APOLLO PULSE, To control it, scan or open 192.168.1.50, with the code at the bottom.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 814,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/connected-256x64.png",
+  "alt": "The panel's address across four panels",
+  "shows": "To control it, open 192.168.1.50, or scan the code, or gameday-2f6a70.local.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 9260,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   },
+   {
+    "page": "using/wifi.md",
+    "heading": "The panel's address"
+   }
+  ]
+ },
+ {
+  "file": "panel/looking-up-scores-128x64.png",
+  "alt": "Looking up scores",
+  "shows": "Looking up scores beside Apollo once the panel is online.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6905,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/button-address-128x64.png",
+  "alt": "The address shown while the button is pressed",
+  "shows": "To control it, open 192.168.1.50, or scan the code on the same Wi-Fi.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1262,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/buttons-and-resets.md",
+    "heading": "Presses and holds"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "When you hold the button"
+   }
+  ]
+ },
+ {
+  "file": "panel/updating-128x64.png",
+  "alt": "Updating: keep it plugged in",
+  "shows": "Updating, Keep it plugged in, Back in a minute.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 713,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/updates.md",
+    "heading": "Installing an update"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "During an update"
+   }
+  ]
+ },
+ {
+  "file": "panel/updating-64x64.png",
+  "alt": "Updating on one 64x64 panel",
+  "shows": "The update message on one panel.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 497,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "During an update"
+   }
+  ]
+ },
+ {
+  "file": "panel/updating-256x64.png",
+  "alt": "Updating across four panels",
+  "shows": "Apollo beside the update message.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 8792,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/updates.md",
+    "heading": "Installing an update"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "During an update"
+   }
+  ]
+ },
+ {
+  "file": "panel/updating-128x128.png",
+  "alt": "Updating on a 2x2 panel",
+  "shows": "Apollo above the update message.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 7872,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "help/panel-messages.md",
+    "heading": "During an update"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-now-128x64.png",
+  "alt": "Weather now: temperature, sky and wind",
+  "shows": "31 degrees over the lake on a cloudy night, then Cloudy, the high, low, feels-like, wind and humidity; a warning in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 4741,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-now-64x64.png",
+  "alt": "Weather now on one 64x64 panel",
+  "shows": "The temperature on the night scene over the sky in words, the high, low, humidity and feels-like.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 3250,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-now-128x128.png",
+  "alt": "Weather now filling a 2x2 panel",
+  "shows": "The temperature on a taller scene over the sky in words and a table of feels-like, wind, sunrise, sunset and air.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 6569,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-storm-128x64.gif",
+  "alt": "A thunderstorm over a city on the Now page",
+  "shows": "Rain leaning in the wind over a skyline, and a lightning strike with its flash.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 383267,
+  "differs": "Sample weather with a city picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-coast-128x64.png",
+  "alt": "A clear evening on the coast",
+  "shows": "A low sun over the sea with its path on the water and a cloud lit gold.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 5988,
+  "differs": "Sample weather with a coast and sunset picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-snow-128x64.png",
+  "alt": "Snow at night in the mountains",
+  "shows": "Flakes falling past snowy peaks, pines with white tips and snow on the ground.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 5592,
+  "differs": "Sample weather with mountains picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-fog-64x64.png",
+  "alt": "Fog on one 64x64 panel",
+  "shows": "Grey bands of fog drifting over the hills.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 4202,
+  "differs": "Sample weather with hills picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-128x64.png",
+  "alt": "Hourly forecast with a bar for each hour",
+  "shows": "Six times with small pictures and temperatures over a bar an hour, colored by temperature, under a lit curve, and the chances below.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1947,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-256x64.png",
+  "alt": "Hourly forecast across four panels",
+  "shows": "A day of hourly bars across 256x64.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3139,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-128x128.png",
+  "alt": "Hourly forecast filling a 2x2 panel",
+  "shows": "The hours from now to 20 hours ahead as tall bars, the temperature over them every four hours.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 3387,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-daily-128x64.png",
+  "alt": "Daily forecast with the week's range bars",
+  "shows": "Five days, each with a picture, the low and the high either side of a bar in cool to warm colors, and the chance.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2594,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-daily-256x64.png",
+  "alt": "Daily forecast across four panels",
+  "shows": "Seven days in two columns of range bars.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3721,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-air-128x64.png",
+  "alt": "Air quality",
+  "shows": "A band of sky, the scale of bands with a marker, and air quality 41, Good, in its band's color.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 3592,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-air-256x64.png",
+  "alt": "Air quality across four panels",
+  "shows": "The number beside the full scale of bands.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 5771,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-air-unhealthy-128x64.png",
+  "alt": "Unhealthy air on the Air quality page",
+  "shows": "A hazy, rust-colored sky over the scale, the marker in the red band, and 176, Unhealthy.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 4144,
+  "differs": "Sample reading; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-warning-storm-128x64.gif",
+  "alt": "A thunderstorm warning with its scene",
+  "shows": "Rain and lightning over a city in a band above Severe Thunderstorm Warning and when it ends.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 266424,
+  "differs": "A sample warning with a city picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-warning-128x64.png",
+  "alt": "A weather warning page",
+  "shows": "Snow falling in a band over a red stripe, Winter Storm Warning, until 10a Sat and its first words, and the warning in red in the ticker.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2701,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   },
+   {
+    "page": "using/weather.md",
+    "heading": "Warnings in the ticker"
+   },
+   {
+    "page": "using/ticker.md",
+    "heading": "Weather warnings"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-pages-128x64.gif",
+  "alt": "Weather pages taking turns",
+  "shows": "Warning, now, hours, days, radar and air quality in turn (2.5 s each here).",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 57936,
+  "differs": "Sample forecast; pages held 2.5 s each, shorter than on a panel; the radar page shows its map before rain loads.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-radar-128x64.png",
+  "alt": "The weather radar page",
+  "shows": "The radar map with the time, the 25mi ring, roads and a storm cell.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1934,
+  "differs": "A made-up storm and made-up town names; the panel shows real radar images and places.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-live-64x64.png",
+  "alt": "F1 running order on one 64x64 panel",
+  "shows": "Lap 34/56 on the green band over six rows of team bars, codes and gaps, Leader in gold.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1215,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-cards-128x64.gif",
+  "alt": "F1 cards taking turns",
+  "shows": "Next session, circuit, weather, drivers, constructors and the last race in turn.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 41569,
+  "differs": "Cards held 2.5 s each here, not the panel's times.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-next-128x64.png",
+  "alt": "F1: the next session and its countdown",
+  "shows": "Las Vegas GP and the 7d 20h countdown on the gray band, the sessions with days and times under it.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1608,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-circuit-64x64.png",
+  "alt": "F1 circuit on one 64x64 panel",
+  "shows": "Las Vegas on the gray band over the track with its kerbs, start line and gold marker.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1364,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-weather-128x64.png",
+  "alt": "F1: the weather at the track",
+  "shows": "Clear sky, air temperature, rain chance and wind at Las Vegas over a night scene of that sky.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2471,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-next-128x128.png",
+  "alt": "F1 sessions filling a 2x2 panel",
+  "shows": "The gray band, the big countdown over the session list and the circuit's name.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2308,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-circuit-256x64.png",
+  "alt": "F1 circuit across four panels",
+  "shows": "Facts on the left and the track with its kerbs and gold marker beside them.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3241,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Sizes and layouts"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-128x64.gif",
+  "alt": "F1 running order beside the circuit with the cars going round",
+  "shows": "US GP over a green band lit 34 laps of 56, Austin's outline with ten cars in team colors on the left, codes, team bars and gaps on the right.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 45096,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-128x128.png",
+  "alt": "F1 running order under the circuit on a 2x2 panel",
+  "shows": "The circuit across the top, the cars parked in order behind the line, seven rows with team bars under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4091,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-256x64.png",
+  "alt": "F1 running order with gap bars and the circuit across four panels",
+  "shows": "The full table with team bars, each gap to the leader as a bar in team color, the circuit on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4167,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-64x64.png",
+  "alt": "F1 track turn on one 64x64 panel",
+  "shows": "Lap 34/56 on the band over Austin's outline and the cars.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1387,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-bars-128x64.png",
+  "alt": "F1 drivers' standings with points bars",
+  "shows": "Three drivers, each with a chip in the team's color, their points and a points bar under the row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2101,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-circuit-track-128x64.png",
+  "alt": "F1 circuit card with the pace marker",
+  "shows": "Las Vegas Street Circuit's facts on the left, its track with red and white kerbs on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2352,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-128x64.png",
+  "alt": "Golf display leaderboard with a followed golfer in the last row",
+  "shows": "TOTO Japan, Round 3, five leaders and 15 Wannasaen in gold in the last row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1495,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-64x64.png",
+  "alt": "Golf display leaderboard on one 64x64 panel",
+  "shows": "Round 3 over six rows of place, name and score, the followed golfer last in gold.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1048,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-128x128.png",
+  "alt": "Golf display leaderboard filling a 2x2 panel",
+  "shows": "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them. The green below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4423,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-follow-128x64.png",
+  "alt": "Golf display Following card",
+  "shows": "Following, Round 3, and 15 Wannasaen -8 14 in gold. The green below.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2808,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-next-128x64.png",
+  "alt": "Golf display: the next event",
+  "shows": "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club. The green to the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2636,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-final-128x64.png",
+  "alt": "Golf display: the final",
+  "shows": "FINAL, HITT, Won at -20, and places 2 to 5 on the right. The green below Won at.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 3029,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-64x64.png",
+  "alt": "NASCAR display running order on one 64x64 panel",
+  "shows": "Lap 143/500 on the green band over six rows with maker bars, 22 Dillon in gold last.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1295,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-follow-128x64.png",
+  "alt": "NASCAR display Following card",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold over Martinsville, #10 beside it.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2871,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x64.png",
+  "alt": "NASCAR display: the next race and its countdown",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The track to the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2217,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x128.png",
+  "alt": "NASCAR display: the next race filling a 2x2 panel",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the venue's name. The track below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4239,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-128x64.gif",
+  "alt": "NASCAR running order beside Martinsville with the cars going round",
+  "shows": "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with the leading cars in maker colors on the left, the order with maker bars on the right.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 55508,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-128x128.png",
+  "alt": "NASCAR running order under the track on a 2x2 panel",
+  "shows": "The track with its wall, apron, pit road, stands and the cars parked in order behind the line, seven rows under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 5044,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-256x64.png",
+  "alt": "NASCAR running order and a wide track across four panels",
+  "shows": "The full table with maker bars on the left, laps led as bars, the track on the last panel.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4207,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-caution-128x64.png",
+  "alt": "NASCAR running order under caution, the band yellow and the cars nose to tail",
+  "shows": "Martinsville and Caution on a yellow band, the leading cars nose to tail on the track at the left, the order with maker bars on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2970,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-128x64.png",
+  "alt": "Creator Stats: a YouTube channel's subscribers and views",
+  "shows": "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1517,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-64x64.png",
+  "alt": "Creator Stats on one 64x64 panel",
+  "shows": "YouTube 1/4, @examplechan, 2.42M and subscribers under it.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1004,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-turns-128x64.gif",
+  "alt": "Creator Stats taking each account in turn",
+  "shows": "YouTube, Bluesky, Mastodon and GitHub cards in turn, the right column switching between its two figures.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 22999,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-256x64.png",
+  "alt": "Creator Stats across four panels",
+  "shows": "A row for each account with the Bluesky row lit, and Bluesky's card on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 2686,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-128x128.png",
+  "alt": "Creator Stats filling a 2x2 panel",
+  "shows": "Mastodon's card on top, 4,321 followers and 765 posts, the other accounts listed under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2226,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-badkey-128x64.png",
+  "alt": "Creator Stats when YouTube doesn't accept the key",
+  "shows": "YouTube, @examplechannel and Key not accepted in amber.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1047,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-lead-128x64.gif",
+  "alt": "Golf new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 26891,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-birdie-128x64.gif",
+  "alt": "Golf birdie animation on a 128x64 panel",
+  "shows": "BIRDIE!: the putt rolls across the green and drops, and the flag shakes.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 21028,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-win-128x128.gif",
+  "alt": "Golf winner animation on a 2x2 panel",
+  "shows": "WINNER!: a two-handled cup rises into the light and sparkles.",
+  "kind": "animation",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 81295,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-scene-256x64.gif",
+  "alt": "Golf display leaderboard with the green beside it across four panels",
+  "shows": "The leaderboard in the middle, the green and its waving flag to the right, a ball flying in.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 32101,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-pass-128x64.gif",
+  "alt": "NASCAR new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the second car drafts, pulls out and slingshots past.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 66582,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-win-128x64.gif",
+  "alt": "NASCAR winner doing donuts in tire smoke on a 128x64 panel",
+  "shows": "WINNER!: seen from above, the car spins two and a half donuts in tire smoke, laying rings of rubber, then confetti.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 346622,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-scene-128x64.gif",
+  "alt": "NASCAR display Following card with the track under it",
+  "shows": "Following and Lap 143/500 over Martinsville, the cars going round and #10 beside it.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 76451,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-chips-128x64.png",
+  "alt": "F1 constructors' standings with team chips",
+  "shows": "Three teams, each with a chip in its color, its points and a points bar under the row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2025,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-last-race-winner-128x64.png",
+  "alt": "F1 last race with the winner beside the team's chip",
+  "shows": "NORRIS in gold beside McLaren's chip, the team and race time, places 2 and 3 with team bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1612,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-final-badge-128x64.png",
+  "alt": "NASCAR final with the winner's car number",
+  "shows": "#24 in its maker's color, BYRON, led 362 laps, places 2 and 3 with maker bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2400,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-anim-lights-128x64.gif",
+  "alt": "F1 lights out animation on a 128x64 panel",
+  "shows": "Five pairs of red lights come on one by one, go out, then LIGHTS OUT and the cars pull away.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 43290,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/race-anim-caution-128x64.gif",
+  "alt": "Caution flag animation on a 128x64 panel",
+  "shows": "CAUTION over a yellow flag unfurling and waving on its pole.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 342082,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-128x64.png",
+  "alt": "Stocks & Crypto: prices, changes and a chart",
+  "shows": "MARKETS 1/3 with SPY, AAPL and BTC, green and red changes, and SPY's chart.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1712,
+  "differs": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-turns-128x64.gif",
+  "alt": "Each symbol's chart taking its turn",
+  "shows": "The highlighted row and chart moving down the list.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 34105,
+  "differs": "Made-up quotes; logo spots blank; turns held 2.5 s each here, not the panel's 8 s.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-64x64.png",
+  "alt": "Stocks & Crypto on one 64x64 panel",
+  "shows": "Three rows with prices and the highlighted symbol's chart below.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1002,
+  "differs": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-percent-64x64.png",
+  "alt": "The same 64x64 rows showing percent changes",
+  "shows": "The rows' turn with percent changes in place of prices.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1033,
+  "differs": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-256x64.png",
+  "alt": "Stocks & Crypto across four panels",
+  "shows": "Six rows beside the highlighted symbol's chart.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3021,
+  "differs": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/markets-128x128.png",
+  "alt": "Stocks & Crypto filling a 2x2 panel",
+  "shows": "Four big rows over the chart.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2536,
+  "differs": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-card-128x64.png",
+  "alt": "Nearest plane: callsign, airline, route, type, height",
+  "shows": "SWA1678, Southwest, Denver to New York, 737 MAX 8, 5,450 ft, 319 mph, 1.6 mi SW, Descending.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2945,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-card-64x64.png",
+  "alt": "Nearest plane on one 64x64 panel",
+  "shows": "Callsign, DEN-LGA, the drawn plane, type code, speed, height and distance.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1937,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-list-128x64.png",
+  "alt": "Planes nearby, as a list",
+  "shows": "27 planes: callsign, type, height and distance for the six nearest.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1875,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-list-64x64.png",
+  "alt": "Planes nearby on one 64x64 panel",
+  "shows": "Callsigns and distances of the six nearest.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1021,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-card-list-192x64.png",
+  "alt": "Plane card and list side by side",
+  "shows": "The nearest plane's card with the list of others on the third panel.",
+  "kind": "still",
+  "panel": "192x64",
+  "width": 768,
+  "height": 256,
+  "bytes": 4012,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-radar-256x64.png",
+  "alt": "Plane card beside the radar",
+  "shows": "The card on the left; the radar with home, N, the ring, numbered planes and towns on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4909,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-radar-128x128.png",
+  "alt": "Plane card over the radar on a 2x2 panel",
+  "shows": "The card on top and the radar with the card's plane in yellow below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4814,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-wider-256x64.png",
+  "alt": "A plane found past the chosen distance",
+  "shows": "A Cessna 172 at 5,500 ft and 129 mph, the distance in yellow, a 25MI ring and No planes within 10 mi.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4138,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-sky-128x64.gif",
+  "alt": "Plane card with the drawn plane flying",
+  "shows": "The card with its scenic sky: the plane crossing the evening scene.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 32698,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-looking-128x64.png",
+  "alt": "Looking for planes",
+  "shows": "The sky band over Looking for planes.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2028,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/flights-no-location-128x64.png",
+  "alt": "Set your location on the device page",
+  "shows": "The sky band over Set your location on the device page.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2228,
+  "differs": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "What the panel shows"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "On the other displays and the second area"
+   }
+  ]
+ },
+ {
+  "file": "panel/ticker-second-area-flights.png",
+  "alt": "The second area's ticker with a plane mark",
+  "shows": "The board's own football line on the left, then the divider and 23 planes nearby with its plane mark.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 48,
+  "bytes": 557,
+  "differs": "Only the ticker row, cut from a 256x64 render.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/ticker.md",
+    "heading": "The second area's ticker"
+   }
+  ]
+ },
+ {
+  "file": "panel/ticker-second-area-f1.png",
+  "alt": "The second area's ticker with the checkered flag",
+  "shows": "The board's own football line, the divider and Next: Las Vegas GP with its flag.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 48,
+  "bytes": 555,
+  "differs": "Only the ticker row, cut from a 256x64 render.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/ticker.md",
+    "heading": "The second area's ticker"
+   },
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "page/page-home-desktop.png",
+  "alt": "The device page on a computer",
+  "shows": "The Apollo Automation Pulse heading, the live board mirror (DAL 14, PHI 10), Quick settings, the mode buttons and Up next.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 2168,
+  "height": 1819,
+  "bytes": 76163,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": null
+   },
+   {
+    "page": "get-started/pick-your-team.md",
+    "heading": "From the device page"
+   }
+  ]
+ },
+ {
+  "file": "page/page-home-phone.png",
+  "alt": "The device page on a phone",
+  "shows": "The same page on a phone: heading, live board, Quick settings and the mode buttons.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 748,
+  "height": 2298,
+  "bytes": 67681,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": null
+   },
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   }
+  ]
+ },
+ {
+  "file": "page/page-live-board.png",
+  "alt": "The live board on the device page",
+  "shows": "LIVE, DAL 14 PHI 10, 8:12 - 2nd, 3rd & 4 at PHI 18, records, timeouts and the last play.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1058,
+  "height": 542,
+  "bytes": 13440,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "The live board"
+   }
+  ]
+ },
+ {
+  "file": "page/page-team-picker-phone.png",
+  "alt": "Choosing a team on a phone",
+  "shows": "The team chooser: league tabs and the NFL list.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 736,
+  "height": 1556,
+  "bytes": 33756,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "get-started/pick-your-team.md",
+    "heading": "From the device page"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "Choosing a team"
+   }
+  ]
+ },
+ {
+  "file": "page/page-team-picker-search-phone.png",
+  "alt": "Searching for a team",
+  "shows": "Search teams with eagles typed and the matches.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 736,
+  "height": 1556,
+  "bytes": 39554,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Choosing a team"
+   },
+   {
+    "page": "get-started/pick-your-team.md",
+    "heading": "From the device page"
+   }
+  ]
+ },
+ {
+  "file": "page/page-quick-settings.png",
+  "alt": "Quick settings",
+  "shows": "On the panel with a button for each display and Rotate displays, Panel on, Brightness and Idle display.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1058,
+  "height": 1046,
+  "bytes": 44808,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Settings"
+   },
+   {
+    "page": "using/brightness-and-clock.md",
+    "heading": "Brightness"
+   }
+  ]
+ },
+ {
+  "file": "page/page-on-the-panel.png",
+  "alt": "The On the panel row in Quick settings",
+  "shows": "A button for each display with Golf lit, the links to the Golf, NASCAR and Creator Stats cards, and Rotate displays off.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 530,
+  "bytes": 29875,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "On the panel"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-rotate-displays.png",
+  "alt": "Rotate displays in Quick settings",
+  "shows": "Rotate displays on under the On the panel row: a tick and a time for each display, NASCAR left out, notes on the Flight Tracker, Golf and Creator Stats, and the line saying Weather is up and Golf next.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 1291,
+  "bytes": 58578,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Rotate displays"
+   }
+  ]
+ },
+ {
+  "file": "page/page-golf.png",
+  "alt": "The Golf card",
+  "shows": "On the panel now, Back to Scoreboard, the LPGA Tour picked, two golfers followed and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1500,
+  "bytes": 73850,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "The Golf and NASCAR cards"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-nascar.png",
+  "alt": "The NASCAR card",
+  "shows": "Lap 143 of the race, Show now, one driver followed with his place and laps down, and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1482,
+  "bytes": 68818,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats.png",
+  "alt": "The Creator Stats card",
+  "shows": "On the panel now, four accounts with their counts, Add an account and the saved key's last four characters.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2155,
+  "bytes": 94334,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Adding your accounts"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Creator Stats card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats-problems.png",
+  "alt": "Creator Stats accounts with problems",
+  "shows": "Amber lines for a used-up YouTube quota, Bluesky out of reach, a Mastodon account not found and GitHub's hourly limit, and the open key how-to.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2701,
+  "bytes": 149358,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   },
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Getting a YouTube key"
+   }
+  ]
+ },
+ {
+  "file": "page/page-modes.png",
+  "alt": "The mode buttons",
+  "shows": "My team, Live games and Favorite teams with the bar under them.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1058,
+  "height": 475,
+  "bytes": 15694,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/modes.md",
+    "heading": "My team"
+   }
+  ]
+ },
+ {
+  "file": "page/page-modes-favorites.png",
+  "alt": "Favorite teams mode with its Up next list",
+  "shows": "Locked on Houston Texans, Alternate every 1 min, and Up next for the four favorites in the Favorites card.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1058,
+  "height": 867,
+  "bytes": 32812,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/modes.md",
+    "heading": "Favorite teams"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "Up next"
+   }
+  ]
+ },
+ {
+  "file": "page/page-second-area.png",
+  "alt": "Second-area settings",
+  "shows": "On the panel, then Right two panels: Shows set to Today's scores, Full screen and the Game details switch, on four panels in a row.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1058,
+  "height": 1762,
+  "bytes": 80262,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "The second area"
+   },
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "The second area"
+   }
+  ]
+ },
+ {
+  "file": "page/page-panel-card.png",
+  "alt": "The Panel card",
+  "shows": "Ticker speed, Showing, Clock size, Text size, Game board, Standing and Night hours.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1938,
+  "bytes": 99003,
+  "differs": "The device page against the test mock; team logos left blank. Night hours read 22:00 and 07:00 because the capturing computer used 24-hour time; a browser set to 12-hour time shows 10:00 PM and 7:00 AM.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Settings"
+   },
+   {
+    "page": "using/brightness-and-clock.md",
+    "heading": "Clock size and text size"
+   }
+  ]
+ },
+ {
+  "file": "page/page-setup-matrix.png",
+  "alt": "The Matrix pictures in the Setup card",
+  "shows": "One picture per layout to choose how the panels are arranged.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 981,
+  "bytes": 22789,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/panel-sizes.md",
+    "heading": "Changing the layout"
+   },
+   {
+    "page": "help/troubleshooting.md",
+    "heading": "Half the board is blank, or the picture shows twice"
+   },
+   {
+    "page": "diy/panels.md",
+    "heading": "Change the layout"
+   }
+  ]
+ },
+ {
+  "file": "page/page-favorites.png",
+  "alt": "The Favorites list",
+  "shows": "Only today's games on, and four favorite teams in order with the remote's numbers.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 981,
+  "bytes": 37690,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/favorites.md",
+    "heading": "Setting up your list"
+   }
+  ]
+ },
+ {
+  "file": "page/page-ticker.png",
+  "alt": "The Ticker card",
+  "shows": "The ticker switches, including Game leaders, Live odds and Other scores.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1122,
+  "bytes": 53212,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/ticker.md",
+    "heading": "The switches"
+   }
+  ]
+ },
+ {
+  "file": "page/page-play-animations.png",
+  "alt": "Play animations and Try it",
+  "shows": "The Play animations switch and the Try it buttons for each play.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 639,
+  "bytes": 37484,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Celebrations"
+   },
+   {
+    "page": "using/football.md",
+    "heading": "Play animations"
+   }
+  ]
+ },
+ {
+  "file": "page/page-showing-f1.png",
+  "alt": "Showing set to F1",
+  "shows": "The Showing choice set to F1.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 204,
+  "bytes": 4297,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-flight-tracker.png",
+  "alt": "The Flight Tracker card",
+  "shows": "Home location, Planes near, Radar map, Within, Your own receiver and the status line.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1335,
+  "bytes": 70707,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/flights.md",
+    "heading": "Set it up"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Flight Tracker card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-weather.png",
+  "alt": "The Weather card",
+  "shows": "Home search, the status line and the warnings switch.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1020,
+  "bytes": 51389,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "Set it up"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Weather card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-stocks-crypto.png",
+  "alt": "The Stocks & Crypto card",
+  "shows": "Symbols with move and remove buttons, 4 of 8 and the add box.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1270,
+  "bytes": 53558,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/markets.md",
+    "heading": "Choosing the symbols"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Stocks & Crypto card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-update-bar.png",
+  "alt": "An update ready at the top of the page",
+  "shows": "The update bar with the next patch version, Install and Later.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 2168,
+  "height": 156,
+  "bytes": 6404,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/updates.md",
+    "heading": "Installing an update"
+   }
+  ]
+ },
+ {
+  "file": "page/page-firmware.png",
+  "alt": "The Firmware box with an update ready",
+  "shows": "Update available for the next patch with Install, the installed version, sample release notes, and the automatic update and beta switches.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 696,
+  "bytes": 34725,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/updates.md",
+    "heading": "How the panel checks"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Device card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-wifi-networks.png",
+  "alt": "Saved Wi-Fi networks",
+  "shows": "Home, Connected, then a phone hotspot and a friend's house, each with Forget.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 512,
+  "bytes": 16279,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "The panel remembers up to five networks"
+   },
+   {
+    "page": "using/wifi.md",
+    "heading": "Saved networks"
+   }
+  ]
+ },
+ {
+  "file": "page/page-arcade-start.png",
+  "alt": "Can it run DOOM? in the Device card",
+  "shows": "The Pulse Arcade heading, and Can it run DOOM? with its note and the Start button.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 222,
+  "bytes": 11549,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/arcade.md",
+    "heading": "From the device page"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Device card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-diagnostics.png",
+  "alt": "Diagnostics with the Signal graph",
+  "shows": "Last restart, memory, chip temperature, the last ESPN read, the firmware version, the Wi-Fi signal graph and drops.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 1371,
+  "bytes": 42878,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Diagnostics"
+   },
+   {
+    "page": "help/troubleshooting.md",
+    "heading": "The panel keeps losing Wi-Fi"
+   }
+  ]
+ }
+]

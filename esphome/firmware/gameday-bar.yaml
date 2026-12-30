@@ -1,0 +1,11 @@
+# Bar build for the MoonHub75 pinout: gameday.yaml plus the beta channel
+# (pages/bar.yaml). For panels in bars only; CI publishes it to the
+# beta channel from the beta branch, never to the flasher or the release
+# manifest.
+substitutions:
+  arcade: "false"
+  update_source: "${site_base}/firmware/beta/${variant}/manifest.json"
+
+packages:
+  base: !include gameday.yaml
+  bar: !include pages/bar.yaml

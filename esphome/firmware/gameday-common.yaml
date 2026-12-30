@@ -1,0 +1,1053 @@
+# Apollo Automation Pulse, shared configuration.
+# Do not build this file directly: build gameday.yaml, which includes it.
+
+substitutions:
+  # The MAC suffix keeps two panels on one network apart: gameday-2f6a70.local
+  name: "gameday"
+  friendly_name: "Apollo Automation Pulse"
+  version: "2026.12.7"
+  # Set by each board's top-level file; names the manifest folder.
+  variant: "moonhub75"
+  # The project's site, GitHub Pages today, with no trailing slash. The
+  # installer, the changelog and every update manifest live under it.
+  # CONTRIBUTING.md's "Moving to a new address" lists the other places that
+  # name it.
+  site_base: "https://apolloautomation.github.io/gameday-scoreboard-main"
+  # Where the panel looks for new releases. A bench build can point it at a
+  # test manifest with -s update_source <url>.
+  update_source: "${site_base}/firmware/${variant}/manifest.json"
+  # Where it looks instead with "Follow beta" on: release firmware built from
+  # the beta branch, published there by CI (.github/workflows/build.yml).
+  beta_update_source: "${site_base}/firmware/${variant}-beta/manifest.json"
+
+  display_panel_width: "64"
+  display_panel_height: "64"
+  # Chain maximum; panel_layout sets the real layout at boot
+  display_layout: HORIZONTAL
+  display_layout_rows: "1"
+  display_layout_cols: "4"
+  # Panels driven before anyone picks: 1 for a DIY 64x64, 2 on boards that ship
+  # with a 128x64. Also what Factory Reset returns to.
+  default_panel_cols: "1"
+  display_scan_wiring: STANDARD_TWO_SCAN
+
+  # hub75-studio packages (ESPHome version, theme, clock page). Pinned to a
+  # commit so a release always builds the same thing.
+  hub75_studio_ref: "2c121972321cc1e3c2c87d9647fd3beb9a5e2271"
+  # Spleen fonts at tag 2.1.0's commit
+  spleen_url: "https://github.com/fcambus/spleen/raw/c3b655c5718757863e828c02115e96b149281159"
+
+  # HockeyTech public site keys, from theahl.com and echl.com
+  hockeytech_ahl_key: "50c2cd9b5e18e390"
+  hockeytech_ahl_client: "ahl"
+  hockeytech_echl_key: "2c2b89ea7345cae8"
+  hockeytech_echl_client: "echl"
+
+# The controller package (included by each board's top-level file, e.g.
+# gameday.yaml) already sets board/framework/psram; this only
+# adds sdkconfig options, which ESPHome merges into that package's esp32:
+# block. Bluetooth setup (improv_ble) and HTTPS fetches (ESPN, update
+# manifest) were both starving internal RAM once BT was added, causing
+# mbedtls_ssl_setup to fail (MBEDTLS_ERR_SSL_ALLOC_FAILED) and the panel to
+# reboot ~50s after boot. Move the BT stack and TLS buffers into PSRAM.
+#
+# The main loop task gets 16 KB of stack instead of ESPHome's 8 KB. A
+# Favorites switch puts the new game on the board from deep in the loop
+# (fav_choose_ -> emit_ -> the display callbacks). On ESPHome 2026.10, during
+# QC with the device page's log stream open, that took the loop to about 9 KB
+# and overflowed it; the multi-sport build overflows the same way on 2026.8.2.
+# With 16 KB, internal RAM still never dropped below 32 KB free on the bench.
+esp32:
+  framework:
+    advanced:
+      loop_task_stack_size: 16384
+    sdkconfig_options:
+      CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST: y
+      CONFIG_BT_BLE_DYNAMIC_ENV_MEMORY: y
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y
+      CONFIG_MBEDTLS_DYNAMIC_BUFFER: y
+      CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA: y
+      # The first time request waits a random 0 to 5 s by default, all of it
+      # boot screen. One panel at a time doesn't need that much spread.
+      CONFIG_LWIP_SNTP_MAXIMUM_STARTUP_DELAY: "1000"
+      # Frees ~18 KB internal RAM for four panels' DMA
+      CONFIG_ESP_WIFI_IRAM_OPT: n
+      CONFIG_ESP_WIFI_RX_IRAM_OPT: n
+      # Fall back to PSRAM, not crash, when internal RAM fragments
+      CONFIG_SPIRAM_USE_MALLOC: y
+      CONFIG_SPIRAM_USE_CAPS_ALLOC: n
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "16384"
+      # No reserve: four panels' DMA buffer needs one block
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "0"
+
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+  name_add_mac_suffix: true
+  comment: "v${version}"
+  build_path: build/gameday-${variant}
+  project:
+    name: ApolloAutomation.gameday-scoreboard
+    version: "${version}"
+  on_boot:
+    # The Brightness number restores its saved value before the HUB75 driver
+    # exists (template entities set up at priority ~800, the display at 400),
+    # and the driver starts at its config default instead. Apply the number
+    # once the display is up, or the panel lights at the wrong brightness.
+    # The repaint is belt and braces: nothing has
+    # rendered this early and HUB75Display::setup leaves the driver enabled,
+    # so on this path there should be nothing dropped to redraw.
+    - priority: 300.0
+      then:
+        # Switched off before a restart, stays off
+        - if:
+            condition:
+              lambda: 'return gameday::boot_panel_was_off();'
+            then:
+              - switch.turn_off: power
+        - hub75.set_brightness:
+            id: matrix
+            brightness: !lambda 'return id(power).state ? id(gameday_ctl).guard_brightness((uint8_t) id(brightness).state) : 0;'
+        - if:
+            condition:
+              switch.is_on: power
+            then:
+              - script.execute: gd_repaint
+    # Name the hotspot after this panel, "Apollo Pulse 2f6a70", so two panels
+    # waiting for setup in one house can be told apart. The six characters are
+    # the end of the panel's network name (gameday-2f6a70), the same ones the
+    # setup screen shows. Wi-Fi sets up at 250 and reads the name then.
+    - priority: 260.0
+      then:
+        - lambda: |-
+            auto *w = wifi::global_wifi_component;
+            const std::string &name = App.get_name();
+            if (w == nullptr || name.rfind('-') == std::string::npos)
+              return;
+            wifi::WiFiAP ap = w->get_ap();
+            ap.set_ssid(gameday::hotspot_ssid(name));
+            w->set_ap(ap);
+    # After "Reset Wi-Fi" the network in memory is blank (components/saved_networks
+    # keeps the saved ones for the next boot). ESPHome still counts it as a
+    # configured network and would wait 90 s (ESPHome's ap_timeout) before
+    # the hotspot and 30 s (improv_ble's wifi_timeout below) before Bluetooth
+    # setup appear. Cut both waits to a second in that one case. Nothing puts
+    # them back once setup connects; the next restart does.
+    # Otherwise a saved network list means a real network whatever get_sta()
+    # reads. A blank network with no list is a reset from older firmware,
+    # which blanked ESPHome's slot.
+    - priority: 240.0
+      then:
+        - lambda: |-
+            auto *w = wifi::global_wifi_component;
+            if (w != nullptr && w->has_sta() && w->get_sta().get_ssid().empty() &&
+                (id(gd_networks).in_setup() || id(gd_networks).count() == 0)) {
+              w->set_ap_timeout(1000);
+              if (improv_ble::global_improv_component != nullptr) {
+                improv_ble::global_improv_component->set_wifi_timeout(1000);
+              }
+            }
+        - if:
+            condition:
+              lambda: 'return id(gd_networks).in_setup();'
+            then:
+              - script.execute: gd_setup_window
+        # Keep Bluetooth off at boot because it shares the radio with the Wi-Fi
+        # scan. With it on, Wi-Fi was ready 12 s after boot instead of 5.
+        # A panel with no saved network, or in setup after a reset, turns it on
+        # now for setup. A panel with a saved network gets the dropout grace,
+        # which on_connect cancels.
+        # Never with three or four panels: too little internal RAM.
+        - if:
+            condition:
+              lambda: |-
+                auto *w = wifi::global_wifi_component;
+                return w != nullptr && w->has_sta() && !id(gd_networks).in_setup() &&
+                       (id(gd_networks).count() > 0 || !w->get_sta().get_ssid().empty());
+            then:
+              - script.execute: gd_ble_grace
+            else:
+              # Setup screens need a lit panel
+              - if:
+                  condition:
+                    switch.is_off: power
+                  then:
+                    - switch.turn_on: power
+              - if:
+                  condition:
+                    lambda: 'return id(gd_panels).bluetooth_ok();'
+                  then:
+                    - ble.enable:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    # improv_ble is ESPHome 2026.10's own, plus answering Bluetooth setup's "which
+    # Wi-Fi networks can you see" request and going back to the saved network
+    # when a handover fails (components/improv_ble). saved_networks keeps up
+    # to five Wi-Fi networks where ESPHome keeps one. crash_report keeps the
+    # last crash's backtrace in flash.
+    components: [gameday, panel_layout, improv_ble, saved_networks, crash_report]
+  # v0.3.0, pinned to its commit
+  - source: github://pavlov-net/lvgl-page-manager@2f202e6069ba0fb8f9acf0ab6885492e7c3096d8
+    components: [lvgl_page_manager]
+  # Fireworks behind the touchdown and win splashes (v0.4.1)
+  - source: github://pavlov-net/lvgl-canvas-fx@92e9cecbbf68447fce1a1e3789c7c8bf6872282f
+    components: [lvgl_canvas_fx]
+
+packages:
+  hub75_studio:
+    url: https://github.com/pavlov-net/hub75-studio
+    ref: "${hub75_studio_ref}"
+    refresh: 1d
+    files:
+      - path: packages/common/esphome-version.yaml
+      - path: packages/common/theme.yaml
+      - path: packages/pages/clock.yaml
+        vars:
+          page_friendly_name: "Clock"
+  boot: !include pages/boot.yaml
+  scoreboard: !include pages/gameday-live.yaml
+  wizmote: !include pages/wizmote.yaml
+  # Factory check, started by the flag scripts/factory_flash.py leaves in NVS
+  # or by POST /gameday/action?do=qc
+  qc: !include pages/qc.yaml
+  # Dims a hot panel and caps one on a weak power brick, and says why
+  guard: !include pages/guard.yaml
+
+# The theme's Spleen fonts, with Latin-1 added to ESPHome's default ASCII so
+# accented names (São Paulo, Atlético) draw. Text from outside the panel goes
+# through panel_text() (components/gameday/panel_text.h), which only puts out
+# these characters, so all three sizes carry the same list. A glyph listed
+# here that a font lacks fails the build rather than drawing a box.
+font:
+  # Spleen 5x8's Latin-1 is blank: scripts/build_small_font.py draws it
+  - id: !extend spleen_8
+    file: "${spleen_url}/spleen-5x8.bdf"
+    glyphs:
+      - ' !"#$%&''()*+,-./0123456789:;<=>?@'
+      - 'ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`'
+      - 'abcdefghijklmnopqrstuvwxyz{|}~'
+    extras:
+      - file: fonts/spleen-5x8-latin1.bdf
+        glyphs:
+          - '¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿'
+          - 'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞß'
+          - 'àáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ'
+  - id: !extend spleen_12
+    file: "${spleen_url}/spleen-6x12.bdf"
+    glyphs: &panel_glyphs
+      - ' !"#$%&''()*+,-./0123456789:;<=>?@'
+      - 'ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`'
+      - 'abcdefghijklmnopqrstuvwxyz{|}~'
+      - '¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿'
+      - 'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞß'
+      - 'àáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ'
+  - id: !extend spleen_16
+    file: "${spleen_url}/spleen-8x16.bdf"
+    glyphs: *panel_glyphs
+  # Large clock, splash, weather and Creator Stats digits; few glyphs save flash
+  - file: "${spleen_url}/spleen-12x24.bdf"
+    id: spleen_24
+    size: 24
+    glyphs: &digit_glyphs
+      - ' +,-.0123456789:ABKMNPRSU°'
+  - file: "${spleen_url}/spleen-16x32.bdf"
+    id: spleen_32
+    size: 32
+    glyphs: *digit_glyphs
+
+# Saved arrangement, applied before the display starts.
+panel_layout:
+  id: gd_panels
+  display_id: matrix
+  default_cols: ${default_panel_cols}
+  max_cols: 4
+  max_rows: 2
+
+logger:
+  baud_rate: 115200
+
+# No Home Assistant required: never reboot for lack of an API client.
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+  - platform: http_request
+    id: gd_ota_http
+
+# The panel remembers up to five networks (home, a phone hotspot, a friend's
+# house) and tries the last one that worked first. Setup over Bluetooth or the
+# hotspot page adds to the list; Factory Reset empties it. "Reset Wi-Fi"
+# keeps it: the panel restarts into setup for 15 minutes (gd_setup_window),
+# and an unplug or the end of the 15 minutes brings it back.
+# GET /gameday/wifi lists them (names only) and POST /gameday/wifi?forget=
+# drops one.
+saved_networks:
+  id: gd_networks
+
+# The last crash, watchdog or brownout restart, with the backtrace ESPHome's
+# crash handler saved, kept in flash until cleared: GET /gameday/crash, and
+# scripts/crash_report.py decodes it against the release's ELF.
+crash_report:
+  id: gd_crash
+  variant: "${variant}"
+
+wifi:
+  power_save_mode: none
+  # Named per panel in on_boot.
+  ap: {}
+  # Bluetooth (improv_ble) is only needed to hand the panel Wi-Fi
+  # credentials, but Bluedroid's buffers keep starving internal RAM for the
+  # ESPN/update HTTPS fetches even after moving BT and TLS to PSRAM (in an earlier release),
+  # causing mbedtls_ssl_setup to fail and the panel to reboot. Once Wi-Fi is
+  # up there's nothing left for Bluetooth to do, so tear the BLE stack down
+  # and give that memory back. on_boot turns Bluetooth on for a panel with no
+  # saved network, and for the boot after "Reset Wi-Fi", which starts in setup
+  # mode with BLE on.
+  on_connect:
+    - script.stop: gd_ble_grace
+    - script.stop: gd_offline_count
+    - script.stop: gd_setup_window
+    - script.stop: boot_wifi_lost_later
+    - ble.disable:
+    - lambda: |-
+        // Arms the offline restart below. Until the panel has been on its
+        // network once this boot there is nothing to recover, so that
+        // counter stays parked at zero.
+        id(gd_ever_connected) = true;
+        id(gd_offline_seconds) = 0;
+        if (improv_ble::global_improv_component != nullptr)
+          improv_ble::global_improv_component->remember_sta(wifi::global_wifi_component->get_sta());
+        // The network that just worked is the first one tried next boot.
+        id(gd_networks).note_connected(wifi::global_wifi_component->get_sta());
+        ESP_LOGI("wifi", "Connected. Internal heap free: %u bytes",
+                 (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+  # Wi-Fi is gone. Turn Bluetooth back on so a Bluetooth setup (Home
+  # Assistant's Improv via BLE) can find the panel and hand it new
+  # credentials, a changed router password being the common case; the
+  # fallback hotspot, which the screen's QR code joins once it is up, is the
+  # way back in with nothing but a phone. Say so on the screen instead of
+  # leaving a stale score up. A drop shorter than boot_wifi_lost_later's wait
+  # never covers the scoreboard. boot_check's poll repaints the normal lines
+  # by itself once Wi-Fi returns, so a router reboot resolves with no reboot
+  # of our own.
+  on_disconnect:
+    - script.execute: gd_ble_grace
+    - script.execute: boot_wifi_lost_later
+    - script.execute: gd_offline_count
+    - lambda: |-
+        ESP_LOGW("wifi", "Disconnected. Internal heap free: %u bytes",
+                 (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+
+script:
+  # The HUB75 driver turns itself off at brightness 0 and drops every pixel
+  # write while it is off, LVGL's flushes included. LVGL has no idea: it marks
+  # those areas clean, so when the panel comes back only what is invalidated
+  # afterwards (the ticker) is redrawn and the rest of the board stays black.
+  # Mark the whole screen dirty so the next flush sends all of it.
+  - id: gd_repaint
+    then:
+      - lambda: |-
+          lv_obj_t *screen = lv_screen_active();
+          if (screen != nullptr)
+            lv_obj_invalidate(screen);
+          lv_obj_t *top = lv_layer_top();
+          if (top != nullptr)
+            lv_obj_invalidate(top);
+
+  # The update component checks the manifest as soon as WiFi is up, which
+  # is before the clock is set; with verify_ssl that first check fails and
+  # the state reads "unknown" for six hours. Check once more once the clock
+  # is first set, by a time server or from ESPN's Date header.
+  - id: gd_check_after_clock
+    then:
+      - if:
+          condition:
+            lambda: 'return !id(gd_update_checked);'
+          then:
+            - lambda: 'id(gd_update_checked) = true;'
+            - delay: 3s
+            # Every update entity rather than id(gd_firmware_update), which
+            # the demo build removes (firmware/pages/demo.yaml).
+            - lambda: |-
+                #ifdef USE_UPDATE
+                for (auto *u : App.get_updates())
+                  u->check();
+                #endif
+
+  # Cached logos, or badges until logo_ready reruns this
+  - id: gd_show_logos
+    then:
+      - lambda: 'id(gameday_ctl).show_logos();'
+
+  # The Clock page's fonts follow Clock size (gameday::clock_page_fonts)
+  - id: gd_clock_page
+    then:
+      - lambda: |-
+          auto *d = lv_disp_get_default();
+          const gameday::ClockPageFonts p = gameday::clock_page_fonts(
+              lv_disp_get_hor_res(d), lv_disp_get_ver_res(d), id(gameday_ctl).clock_large());
+          const lv_font_t *fonts[] = {id(spleen_8)->get_lv_font(), id(spleen_12)->get_lv_font(),
+                                      id(spleen_16)->get_lv_font(), id(spleen_24)->get_lv_font(),
+                                      id(spleen_32)->get_lv_font()};
+          lv_obj_set_style_text_font(id(lbl_time), fonts[(int) p.time], 0);
+          lv_obj_set_style_text_font(id(lbl_date), fonts[(int) p.date], 0);
+
+  # Bluetooth back on, but not for every two second blip. Bringing Bluedroid
+  # up and down is a large internal-RAM alloc and free each time, and that
+  # churn is what ran internal RAM out in an earlier release, so do
+  # it once the panel is properly off the network instead of on every flap.
+  # ble.enable alone does not advertise. improv_ble starts once the panel
+  # has been offline for its wifi_timeout, set to match this delay below.
+  # on_connect stops this script, so a blip shorter than the delay never
+  # touches Bluetooth at all.
+  - id: gd_ble_grace
+    mode: restart
+    then:
+      - delay: 30s
+      # Never with three or four panels (see on_boot).
+      - if:
+          condition:
+            lambda: 'return id(gd_panels).bluetooth_ok();'
+          then:
+            - ble.enable:
+
+  # A panel that has a saved network but cannot get back on it is stuck in a
+  # way nothing else recovers from. ESPHome's own reboot_timeout is disabled
+  # while an ap: block is present (wifi_component.cpp guards it with
+  # !has_ap()), so restart from here one minute into an outage. Not armed on a
+  # panel with no network to fail to reach: a fresh unit, or one in setup
+  # after "Reset Wi-Fi", is legitimately sitting in setup mode
+  # (gd_setup_window below ends that one).
+  #
+  # Nor on a panel that has not been on its network yet this boot. Whole-house
+  # power restoration is the common case: the ESP32 is up in seconds and the
+  # router and the ISP take minutes. ESPHome's own Wi-Fi retry is the thing
+  # doing useful work in that window, so leave it to it. That also caps this
+  # at one restart per outage: gd_ever_connected is not restored, so the panel
+  # that comes back from the restart is a panel that has not connected this
+  # boot.
+  #
+  # Hold off while a Bluetooth setup (Home Assistant's Improv via BLE) is
+  # connected, and start the minute over once it leaves, so a restart never
+  # cuts off an owner who is picking a network or typing a password.
+  #
+  # on_disconnect starts this and on_connect stops it, so the minute is
+  # counted from the moment of the drop.
+  - id: gd_offline_count
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: return true;
+          then:
+            - delay: 10s
+            - lambda: |-
+                auto *w = wifi::global_wifi_component;
+                if (w == nullptr) return;
+                // A panel that has connected this boot has a real saved network,
+                // and "Reset Wi-Fi" restarts. get_sta() must not be checked here:
+                // it is blank while ESPHome rescans between reconnect attempts.
+                if (w->is_connected() || !w->has_sta()) {
+                  id(gd_offline_seconds) = 0;
+                  return;
+                }
+                // Never been on the network this boot: nothing has been lost, so
+                // there is nothing for a restart to recover. Keep waiting.
+                if (!id(gd_ever_connected)) {
+                  id(gd_offline_seconds) = 0;
+                  return;
+                }
+                const bool provisioning =
+                    improv_ble::global_improv_component != nullptr &&
+                    improv_ble::global_improv_component->get_improv_state() ==
+                        improv::STATE_PROVISIONING;
+                const bool ble_client =
+                    esp32_ble_server::global_ble_server != nullptr &&
+                    esp32_ble_server::global_ble_server->get_connected_client_count() > 0;
+                if (provisioning || ble_client) {
+                  if (id(gd_offline_seconds) > 0)
+                    ESP_LOGI("wifi", "Bluetooth setup connected, holding the offline restart");
+                  id(gd_offline_seconds) = 0;
+                  return;
+                }
+                id(gd_offline_seconds) += 10;
+                ESP_LOGW("wifi", "Offline for %d s", id(gd_offline_seconds));
+                if (id(gd_offline_seconds) >= 60) {
+                  ESP_LOGW("wifi", "A minute with no Wi-Fi, restarting");
+                  id(gd_offline_seconds) = 0;
+                  App.safe_reboot();
+                }
+
+  # "Reset Wi-Fi" restarts the panel into setup mode with its saved networks
+  # kept (components/saved_networks). Fifteen minutes is time to use Bluetooth
+  # setup or the hotspot and finish; then restart, and the next boot is a normal one
+  # back on the saved networks, the same as unplugging it, which the setup
+  # screen offers. on_connect stops this, so finishing setup on a network ends
+  # it. Someone still at it over Bluetooth or on the hotspot at 15 minutes
+  # gets up to 10 more.
+  - id: gd_setup_window
+    then:
+      - delay: 15min
+      - while:
+          condition:
+            lambda: |-
+              const bool ble_client =
+                  (esp32_ble_server::global_ble_server != nullptr &&
+                   esp32_ble_server::global_ble_server->get_connected_client_count() > 0) ||
+                  (improv_ble::global_improv_component != nullptr &&
+                   improv_ble::global_improv_component->get_improv_state() == improv::STATE_PROVISIONING);
+              wifi_sta_list_t hotspot{};
+              const bool on_hotspot = esp_wifi_ap_get_sta_list(&hotspot) == ESP_OK && hotspot.num > 0;
+              return (ble_client || on_hotspot) && millis() < 25 * 60 * 1000;
+          then:
+            - delay: 10s
+      - lambda: |-
+          ESP_LOGW("wifi", "Setup not finished in 15 minutes, restarting onto the saved networks");
+          App.safe_reboot();
+
+# Hotspot setup page; gameday's handler sends every page here
+captive_portal:
+
+improv_serial:
+
+# Saves its RAM until enabled; never with 3+ panels
+esp32_ble:
+  enable_on_boot: false
+
+improv_ble:
+  authorizer: none
+  # Ready when Bluetooth comes on (gd_ble_grace) and well before the offline
+  # restart, so Bluetooth setup can reach a panel early in an outage.
+  wifi_timeout: 30s
+
+web_server:
+  version: 3
+  # Firmware upload at /update only on the setup hotspot
+  ota: false
+  # Custom page (firmware/web). Regenerate bundle.js with scripts/build_web.py.
+  js_include: web/bundle.js
+  css_include: web/app.css
+  # No ESPHome page script: it opened a second stream
+  js_url: ""
+
+http_request:
+  id: http_client
+  timeout: 20s
+  watchdog_timeout: 30s
+  # ESPN, its logo CDN and GitHub Pages all use Let's Encrypt, which is in
+  # the ESP-IDF certificate bundle, so every fetch (including firmware) is
+  # verified.
+  verify_ssl: true
+  buffer_size_rx: 2048
+  # The request line and User-Agent share this
+  buffer_size_tx: 1024
+
+# Over-the-air updates from the release manifest. Checked every 6 hours and
+# on demand from the device page.
+update:
+  - platform: http_request
+    id: gd_firmware_update
+    name: "Firmware"
+    source: ${update_source}
+    update_interval: 6h
+
+time:
+  - platform: sntp
+    id: ha_time  # the clock page extends this id
+    on_time_sync:
+      - script.execute: gd_check_after_clock
+    # Overridden at boot by the saved Timezone choice. Present so ESPHome
+    # 2026.9+ compiles its timezone support at all (posix_tz.cpp is only
+    # built when a timezone is configured).
+    timezone: "CST6CDT,M3.2.0,M11.1.0"
+
+# Team logos come from the gameday component's logo cache (logo_cache.cpp).
+# This blank stands in while one downloads.
+image:
+  - platform: file
+    file: images/logo-blank.png
+    id: gd_logo_blank
+    type: RGB565
+    transparency: alpha_channel
+
+globals:
+  - id: gd_update_checked
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  # The off-season clock's second line shows the date (true) rather than the
+  # next game, so the minute refresh keeps it current (gameday-live.yaml).
+  - id: gd_clock_date
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+  # Seconds the panel has been off its saved network, counted only once it has
+  # been on that network at least once this boot. Not restored, and neither is
+  # gd_ever_connected: the panel that comes back from the offline restart has
+  # not connected this boot, so it waits and retries instead of restarting
+  # again. One restart per outage, which is what the CHANGELOG promises.
+  - id: gd_offline_seconds
+    type: int
+    restore_value: no
+    initial_value: '0'
+  # True once Wi-Fi has connected this boot (wifi: on_connect). Arms the
+  # restart above. Deliberately a second global rather than a read of
+  # boot_last_connected_ms in firmware/pages/boot.yaml: that one is maintained
+  # by the boot overlay's 500ms poll, which stops when the overlay hides, and
+  # the recovery restart should not depend on a display page being built into
+  # the image or on when that poll happens to be running.
+  - id: gd_ever_connected
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+# The device page talks to /gameday/state, /gameday/set and /gameday/action
+# (components/gameday). Only the entities worth having in Home Assistant stay.
+gameday:
+  id: gameday_ctl
+  http_request_id: http_client
+  time_id: ha_time
+  panel_layout_id: gd_panels
+  # "Follow beta" on the device page switches the update entity between these.
+  beta_channel:
+    update_id: gd_firmware_update
+    stable: ${update_source}
+    beta: ${beta_update_source}
+  hockeytech:
+    ahl:
+      key: ${hockeytech_ahl_key}
+      client_code: ${hockeytech_ahl_client}
+    echl:
+      key: ${hockeytech_echl_key}
+      client_code: ${hockeytech_echl_client}
+  on_action:
+    - if:
+        condition:
+          lambda: 'return x == "logo_ready";'
+        then:
+          - script.execute: gd_show_logos
+    # The heat or power hold changed (pages/guard.yaml)
+    - if:
+        condition:
+          lambda: 'return x == "guard";'
+        then:
+          - script.execute: gd_guard
+    # Split area or font size changed: relayout, no restart
+    - if:
+        condition:
+          lambda: 'return x == "layout";'
+        then:
+          - script.execute: tt_apply_layout
+          - script.execute: gd_clock_page
+          - script.execute: tt_ticker_timing
+          - script.execute: gd_clock_tick
+    - if:
+        condition:
+          lambda: 'return x == "a2";'
+        then:
+          - script.execute: tt_ticker_timing
+          - script.execute: gd_clock_tick
+    # Idle or night dimming; repaint needed coming back from 0
+    - if:
+        condition:
+          lambda: 'return x == "dim" && id(power).state && !id(qc_active);'
+        then:
+          - hub75.set_brightness:
+              id: matrix
+              brightness: !lambda 'return id(gameday_ctl).guard_brightness((uint8_t) id(brightness).state);'
+          - script.execute: gd_repaint
+    # No time server answered, so the clock came from ESPN's Date header.
+    - if:
+        condition:
+          lambda: 'return x == "clock_approx";'
+        then:
+          - script.execute: gd_check_after_clock
+    # The QC screen (pages/qc.yaml), for a panel already on Wi-Fi
+    - if:
+        condition:
+          lambda: 'return x == "qc";'
+        then:
+          - script.execute: qc_start
+    # An install from the update feed starting, or failing
+    - if:
+        condition:
+          lambda: 'return x == "updating";'
+        then:
+          - script.execute: boot_updating
+    - if:
+        condition:
+          lambda: 'return x == "update_ended";'
+        then:
+          - script.execute: boot_hide
+    - if:
+        condition:
+          lambda: 'return x == "team_picked";'
+        then:
+          - script.stop: boot_hide_later
+          - script.execute: boot_hide
+    # The boot screen holds until the first scoreboard (boot.yaml, boot_hide).
+    # A team change starts a new hold; board_ready ends one, unless the boot
+    # button owns the screen (its address, or the reset warning).
+    - if:
+        condition:
+          lambda: 'return x == "board_pending";'
+        then:
+          - lambda: 'id(boot_hold_since_ms) = 0;'
+          - script.stop: boot_hide_later
+          - if:
+              condition:
+                lambda: |-
+                  return id(boot_hold_stage) < 2 && !id(boot_show_address).is_running();
+              then:
+                - script.execute: boot_hide
+    - if:
+        condition:
+          lambda: |-
+            return x == "board_ready" && id(boot_hold_since_ms) != 0 && id(boot_hold_stage) < 2 &&
+                   !id(boot_show_address).is_running();
+        then:
+          - script.execute: boot_hide
+    # Sign-in Wi-Fi (components/gameday/captive.h): the boot screen comes up
+    # over the board to say so (boot.yaml, boot_hide keeps it up), and goes
+    # once ESPN answers. Left alone while the boot button owns the screen,
+    # and on the way out while a join's QR or a no-team QR turn is up, which
+    # hide it themselves.
+    - if:
+        condition:
+          lambda: |-
+            if (id(boot_hold_stage) >= 2 || id(boot_show_address).is_running())
+              return false;
+            if (x == "captive")
+              return true;
+            return x == "captive_clear" && !id(boot_hide_later).is_running() && !id(boot_team_qr_on);
+        then:
+          - script.execute: boot_hide
+    # Picking a team or a mode is somebody standing in front of a dark panel
+    # wondering why nothing happened. Light it back up.
+    - if:
+        condition:
+          and:
+            - lambda: 'return x == "user_pick";'
+            - switch.is_off: power
+        then:
+          - switch.turn_on: power
+  on_update:
+    # Published on every update, though the value often repeats: Home
+    # Assistant only logs a change, and the device page takes each Game
+    # Status event as its cue to re-read /gameday/state.
+    - if:
+        condition:
+          lambda: 'return !x.quiet;'
+        then:
+          - text_sensor.template.publish:
+              id: gd_status_sensor
+              state: !lambda 'return x.ha_status_text;'
+          - text_sensor.template.publish:
+              id: gd_last_play_sensor
+              state: !lambda 'return x.ha_last_play;'
+    # Splash and Team logo screen show cached logos
+    - lambda: |-
+        if (gameday::board_view() == nullptr)
+          id(tt_bind_view).execute();
+        if (gameday::BoardView *v = gameday::board_view()) {
+          image::Image *team_logo = nullptr, *opp_logo = nullptr;
+          if (!x.splash_text.empty() || x.logo_screen) {
+            team_logo = id(gameday_ctl).logos().get(x.team_logo);
+            opp_logo = id(gameday_ctl).logos().get(x.opponent_logo);
+          }
+          const gameday::DrawResult r = gameday::board_draw(*v, x, team_logo, opp_logo);
+          if (r.ticker_changed)
+            id(tt_ticker_timing).execute();
+          if (r.clock_card) {
+            id(gd_clock_date) = r.clock_date;
+            id(gd_clock_tick).execute();
+          }
+          if (r.splash)
+            id(tt_hide_splash).execute();
+        }
+        id(gd_board).execute();
+        id(gd_show_logos).execute();
+
+lvgl_page_manager:
+  sort: by_order
+  default_page: gameday_live
+  select:
+    name: "Select Page"
+    icon: "mdi:book-open-page-variant"
+  next_button:
+    name: "Page Next"
+    icon: "mdi:page-next"
+  prev_button:
+    name: "Page Previous"
+    icon: "mdi:page-previous"
+
+select:
+  - platform: gameday
+    gameday_id: gameday_ctl
+    type: team
+    name: "Team"
+    icon: "mdi:football"
+  - platform: gameday
+    gameday_id: gameday_ctl
+    type: mode
+    name: "Mode"
+    icon: "mdi:shuffle-variant"
+  # The main board's display now; a pick holds it
+  - platform: gameday
+    gameday_id: gameday_ctl
+    type: showing
+    name: "Showing"
+    icon: "mdi:television-guide"
+
+switch:
+  - platform: template
+    name: "Power"
+    id: power
+    icon: "mdi:power"
+    # Plugging in lights it; on_boot restores off after restarts
+    restore_mode: ALWAYS_ON
+    optimistic: true
+    turn_on_action:
+      - lambda: 'gameday::note_panel_power(true);'
+      - hub75.set_brightness:
+          id: matrix
+          brightness: !lambda 'return id(gameday_ctl).guard_brightness((uint8_t) id(brightness).state);'
+      - script.execute: gd_repaint
+    turn_off_action:
+      - lambda: 'gameday::note_panel_power(false);'
+      - hub75.set_brightness:
+          id: matrix
+          brightness: 0
+  # Off unless the owner turns it on. The setting itself lives in the gameday
+  # component (auto_update.h) with the rest of the device page's settings;
+  # this switch is how Home Assistant sees and changes it.
+  - platform: template
+    name: "Install Updates Automatically"
+    id: gd_auto_update
+    icon: "mdi:update"
+    entity_category: config
+    # The component keeps the setting; the switch must not set it at boot.
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).auto_update();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_auto_update(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_auto_update(false);'
+  # Play animations switch; the component keeps it
+  - platform: template
+    name: "Play Animations"
+    id: gd_play_anim
+    icon: "mdi:football"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).anim_on();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_anim(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_anim(false);'
+  # Rotate displays; the component keeps it
+  - platform: template
+    name: "Rotate Displays"
+    id: gd_rotate_displays
+    icon: "mdi:rotate-right"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).turns_on();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_turns(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_turns(false);'
+  # Game board: on is the Field view, off the Scoreboard
+  - platform: template
+    name: "Field View"
+    id: gd_field_view
+    icon: "mdi:soccer-field"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).field_view();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_sport_view(1);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_sport_view(0);'
+  # The ticker's live parts; the component keeps them
+  - platform: template
+    name: "Ticker Game Leaders"
+    id: gd_ticker_leaders
+    icon: "mdi:account-star"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_leaders();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_leaders(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_leaders(false);'
+  - platform: template
+    name: "Ticker Live Odds"
+    id: gd_ticker_live_odds
+    icon: "mdi:percent"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_live_odds();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_live_odds(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_live_odds(false);'
+  - platform: template
+    name: "Ticker Other Scores"
+    id: gd_ticker_other_scores
+    icon: "mdi:scoreboard"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_other_scores();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_other_scores(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_other_scores(false);'
+number:
+  - platform: template
+    name: "Brightness"
+    id: brightness
+    icon: "mdi:brightness-6"
+    min_value: 1
+    max_value: 255
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 128
+    on_value:
+      then:
+        # Owner's change overrides night brightness
+        - lambda: 'id(gameday_ctl).note_brightness();'
+        - if:
+            condition:
+              switch.is_on: power
+            then:
+              - hub75.set_brightness:
+                  id: matrix
+                  brightness: !lambda 'return id(gameday_ctl).guard_brightness((uint8_t) x, !id(qc_active));'
+  - platform: template
+    name: "Scroll Speed"
+    id: shared_scroll_speed
+    icon: "mdi:speedometer"
+    min_value: 1
+    max_value: 10
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+    entity_category: config
+
+button:
+  - platform: template
+    name: "Check for Updates"
+    id: gd_check_update
+    icon: "mdi:update"
+    entity_category: config
+    on_press:
+      - lambda: 'id(gd_firmware_update).update();'
+  - platform: template
+    name: "Refresh Now"
+    id: gd_refresh
+    icon: "mdi:refresh"
+    on_press:
+      - lambda: 'id(gameday_ctl).refresh_now();'
+  - platform: restart
+    icon: mdi:power-cycle
+    name: "Reboot"
+    entity_category: "diagnostic"
+  - platform: template
+    name: "Reset Wi-Fi"
+    id: reset_wifi
+    icon: mdi:wifi-remove
+    entity_category: config
+    on_press:
+      - lambda: |-
+          // The next boot starts in setup mode and keeps the saved networks
+          // for the one after (components/saved_networks).
+          id(gd_networks).start_setup();
+      - delay: 500ms
+      - lambda: |-
+          App.safe_reboot();
+  - platform: factory_reset
+    name: "Factory Reset"
+    id: factory_reset_btn
+    entity_category: config
+
+text_sensor:
+  - platform: template
+    name: "Game Status"
+    id: gd_status_sensor
+    icon: "mdi:scoreboard"
+  - platform: template
+    name: "Last Play"
+    id: gd_last_play_sensor
+    icon: "mdi:message-text-outline"
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+      icon: "mdi:ip-outline"
+      entity_category: "diagnostic"
+
+# The heap sensors are off in Home Assistant until someone turns them on, and
+# read every 5 minutes: free heap moves a little all the time, and at 30 s it
+# was a recorder row a minute per sensor. Bench and burn-in scripts read
+# GET /gameday/heap, which is live.
+sensor:
+  - platform: template
+    name: "Free Heap (PSRAM)"
+    device_class: data_size
+    state_class: measurement
+    entity_category: diagnostic
+    unit_of_measurement: "KiB"
+    update_interval: 5min
+    lambda: |-
+      #include "esp_heap_caps.h"
+      return (float) heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
+    disabled_by_default: true
+  # Internal RAM is what ran out in an earlier release, and Bluetooth coming back on a
+  # Wi-Fi drop is what can run it out again.
+  - platform: template
+    name: "Free Heap (internal)"
+    device_class: data_size
+    state_class: measurement
+    entity_category: diagnostic
+    unit_of_measurement: "KiB"
+    update_interval: 5min
+    lambda: |-
+      #include "esp_heap_caps.h"
+      return (float) heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
+    disabled_by_default: true
+  # The biggest single piece of that free internal RAM. A large allocation
+  # needs one piece, so this can run low while the total above looks fine.
+  - platform: template
+    name: "Largest Free Block (internal)"
+    device_class: data_size
+    state_class: measurement
+    entity_category: diagnostic
+    unit_of_measurement: "KiB"
+    update_interval: 5min
+    lambda: |-
+      #include "esp_heap_caps.h"
+      return (float) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024;
+    disabled_by_default: true
+  # Scores and logos downloaded from ESPN since the panel started, for owners
+  # on a capped plan. It leaves out about 6 KB a read of connection overhead.
+  - platform: template
+    name: "ESPN Data"
+    icon: "mdi:download-network"
+    device_class: data_size
+    state_class: total_increasing
+    entity_category: diagnostic
+    unit_of_measurement: "MB"
+    accuracy_decimals: 1
+    update_interval: 5min
+    lambda: 'return (float) id(gameday_ctl).espn_bytes() / 1e6;'
+  - platform: wifi_signal
+    name: RSSI
+    update_interval: 60s
+    entity_category: "diagnostic"
+    disabled_by_default: true

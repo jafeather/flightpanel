@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up Apollo Automation Pulse</title>
+  <meta name="description" content="Plug in the panel, join your 2.4 GHz Wi-Fi from the installer or the panel's own hotspot, and pick your team on its page. It takes a few minutes.">
+  <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/setup/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta property="og:site_name" content="Apollo Automation Pulse">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Set up Apollo Automation Pulse">
+  <meta property="og:description" content="Plug in the panel, join your 2.4 GHz Wi-Fi from the installer or the panel's own hotspot, and pick your team on its page. It takes a few minutes.">
+  <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/setup/">
+  <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
+  <meta name="twitter:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b0f14; color: #e6edf3; }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+    h1 { font-size: 2rem; margin: 0 0 4px; }
+    .sub { color: #9da7b3; margin: 0 0 32px; }
+    .card { background: #151b23; border: 1px solid #262e38; border-radius: 12px; padding: 20px 24px; margin: 0 0 20px; }
+    .card h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .card p { margin: 0 0 14px; color: #c3ccd6; }
+    ol li, ul li { margin: 6px 0; color: #c3ccd6; }
+    code { background: #1f2731; padding: 1px 6px; border-radius: 4px; }
+    .note { font-size: 0.9rem; color: #9da7b3; }
+    a { color: #7cc4ff; }
+    footer { margin-top: 40px; font-size: 0.85rem; color: #6f7a86; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Set up your panel</h1>
+  <p class="sub">You need a phone or computer with a web browser, and your Wi-Fi password. It takes a few minutes.</p>
+
+  <div class="card">
+    <h2>First: a new Apollo M-1 needs the firmware</h2>
+    <p>A new Apollo M-1 comes with WLED. Install Apollo Automation Pulse on it once from the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a>, with Chrome or Edge on a computer and a USB-C cable that carries data, and pick <strong>Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)</strong>. Step by step: <a href="../docs/get-started/install-firmware/">Install Apollo Pulse on your M-1</a>. Panel already shows <strong>SETUP</strong> or the <strong>APOLLO PULSE</strong> start-up screen? Go on to step 1.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Plug it in</h2>
+    <p>Plug in the panel. After a few seconds it shows two setup steps and a small QR code.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Put it on Wi-Fi</h2>
+    <p>Just installed the firmware from your browser? The installer offers to put the panel on your Wi-Fi as soon as the install finishes. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's page and pick your team.</p>
+    <p>Otherwise use the panel's hotspot. Off Wi-Fi, the panel starts its own Wi-Fi network named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code>, and its screen shows two steps: <strong>1 Join Wi-Fi Apollo Pulse 2f6a70</strong>, then <strong>2 Open 192.168.4.1 or scan the code</strong>. Join that network first, from the Wi-Fi list on your phone or laptop. No app needed.</p>
+    <p>A setup page opens by itself. If it doesn't, point your phone's camera at the code on the panel, or open <code>192.168.4.1</code> in a browser. Pick your Wi-Fi network, enter the password and save.</p>
+    <p class="note">No setup page? Tap your phone's notification to sign in to the network, or open <code>192.168.4.1</code> in a browser. If your phone says the network has no internet, choose to stay connected. On Android, if the page still won't load, turn off mobile data while you set the panel up, then turn it back on.</p>
+    <p class="note">When the panel joins your Wi-Fi, its hotspot goes away. Make sure your phone is back on your home Wi-Fi, not mobile data, before you open the panel's address.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Pick your team</h2>
+    <p>Once it's on your Wi-Fi, the panel shows its IP address, like <code>192.168.1.50</code>, and a QR code that opens its page. Scan the code with your phone's camera, or type the address into a browser, with the phone on the same Wi-Fi, and pick your team.</p>
+    <p>Missed it? Hold the button on the controller for about 2 seconds and the panel shows its address again. It shows it each time it starts too, since your router can change it. The panel's name, like <code>http://gameday-2f6a70.local</code>, also works on phones and computers that open <code>.local</code> addresses.</p>
+    <p>Home Assistant finds the panel as a new ESPHome device, and can pick the team too.</p>
+  </div>
+
+  <div class="card">
+    <h2>Use 2.4 GHz Wi-Fi</h2>
+    <p>The panel only joins 2.4 GHz networks. If your router has separate names for 2.4 GHz and 5 GHz, pick the 2.4 GHz one. One name for both bands works too: the panel uses the 2.4 GHz part. Use your main network, not a guest network: a guest network can keep your phone from reaching the panel afterwards.</p>
+  </div>
+
+  <div class="card">
+    <h2>New router or Wi-Fi password?</h2>
+    <p>The panel says <strong>Wi-Fi lost, reconnecting</strong> while it tries to get back on. About 3 minutes after the Wi-Fi goes away, restarting once along the way, it brings up its hotspot and shows the setup steps under <strong>Wi-Fi lost</strong>. Join the hotspot from your phone's Wi-Fi list, and give the panel the new network or password on the setup page, as above.</p>
+  </div>
+
+  <div class="card" id="remote">
+    <h2>Optional: a WizMote remote</h2>
+    <p>The panel works with a WiZ WizMote, the small battery remote sold for WiZ smart bulbs. It talks to the panel directly, so there's no hub to set up.</p>
+    <p>To pair it, open the Remote section on the panel's page, turn on Discovery, then press any button on the remote.</p>
+    <ul>
+      <li>ON and OFF turn the panel on and off.</li>
+      <li>The brightness buttons make it brighter or dimmer, and the night button dims it right down.</li>
+      <li>Buttons 1 to 4 jump to your first four favorite teams.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Reinstalling the firmware</h2>
+    <p>An Apollo M-1 needs this once, since it comes with WLED (see the top of this page). A panel that already runs Apollo Automation Pulse updates over Wi-Fi and doesn't need it. Reinstalling from a desktop browser over USB erases the panel's settings and brings back a panel that won't start. On an Apollo M-1, use the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a> and pick <strong>Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)</strong>. On a board you built, use <a href="../#other-boards">Other boards you built</a> on the home page.</p>
+  </div>
+
+  <footer>
+    Questions or something not working? See <a href="../docs/help/troubleshooting/">Troubleshooting</a> and <a href="../support/">Support</a>. The full guide to every setting and each sport is in the <a href="../docs/">docs</a>.
+  </footer>
+</main>
+</body>
+</html>

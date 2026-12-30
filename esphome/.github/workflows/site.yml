@@ -1,0 +1,194 @@
+name: Site
+
+# Republish the site at SITE_URL, and the update mirror if one is set up
+# (scripts/publish_mirror.sh), when only docs/site or docs/wiki changed,
+# without a firmware release. The firmware files come from the latest
+# release tag's firmware-moonhub75.zip asset, so panels see the same
+# manifest and binaries they saw before. Falls back to the tag's Build
+# artifact for a release that predates that asset;
+# Build artifacts expire after 90 days, so that fallback is only good for
+# 90 days after such a release.
+#
+# Runs by itself on a push to main that touches either, and by hand.
+# Only main publishes: a run by hand from dev or beta would put that
+# branch's unreleased pages on the live site, so the gate fails it.
+# Pages keys deployments by commit sha, so deploying a commit here and then
+# tagging that same commit makes the tag's deploy a silent no-op. A push
+# therefore skips the deploy while a release is pending:
+# when the version in firmware/gameday-common.yaml has no release yet, the
+# next tag's deploy publishes docs/site anyway. A commit whose version is
+# already released can never be tagged again, so deploying it is safe.
+# Before the first release there is no firmware to put on the site, so the
+# gate skips the deploy; the first tag's deploy publishes the site.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/site/**"
+      - "docs/wiki/**"
+  workflow_dispatch:
+    inputs:
+      from_beta:
+        description: Started by a beta channel publish (build.yml), not by hand
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # The project's site (GitHub Pages today), with no trailing slash. The same
+  # value as site_base in firmware/gameday-common.yaml (CONTRIBUTING.md,
+  # "Moving to a new address").
+  SITE_URL: "https://apolloautomation.github.io/gameday-scoreboard-main"
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Skip while a release is pending
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Only main publishes
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Site publishes only from main; this run is on $GITHUB_REF. Start it with --ref main."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_BETA: ${{ inputs.from_beta }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^  version: "\(.*\)"$/\1/p' firmware/gameday-common.yaml | head -n1)
+          # Only gh's "release not found" counts; any other error fails here.
+          if ! TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>"$RUNNER_TEMP/release.err"); then
+            if grep -q 'release not found' "$RUNNER_TEMP/release.err"; then
+              echo "::warning::There is no release yet, so there is no firmware to publish with the site. The first release's tag deploy publishes it."
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/release.err" >&2
+            exit 1
+          fi
+          echo "source version $VERSION, latest release $TAG"
+          if { [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$FROM_BETA" != true ]; } || [ "v$VERSION" = "$TAG" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$VERSION is not released yet; its tag deploy will publish the site (and the beta channel)"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Publish site only
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    # actions: read is for the Build artifact fallback (gh run download).
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The docs (docs/wiki), built for SITE_URL's /docs/.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/wiki/package-lock.json
+      - name: Build the docs
+        working-directory: docs/wiki
+        run: |
+          npm ci
+          npm run build
+      - name: Assemble site from docs/site and the latest release's firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          echo "release $TAG"
+          mkdir -p site/firmware
+          cp -r docs/site/. site/
+          # The docs go under /docs/; docs/site must not use it.
+          if [ -e site/docs ]; then echo "::error::docs/site has a docs/ path, where the docs go."; exit 1; fi
+          cp -r docs/wiki/dist site/docs
+          python3 scripts/check_docs_links.py --base "$(echo "$SITE_URL" | sed -E 's#^[a-z]+://[^/]+##')/docs" site/docs
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --exclude-drafts --exclude-pre-releases --json tagName,publishedAt > /tmp/releases.json
+          python3 scripts/release_notes.py --page site/changelog/index.html --dates /tmp/releases.json
+          ASSETS=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          RUN=""
+          for v in moonhub75 moonhub75-2panel scoreboard75; do
+            if echo "$ASSETS" | grep -qx "firmware-$v.zip"; then
+              echo "$v firmware from the $TAG release asset firmware-$v.zip"
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p "firmware-$v.zip" -O "/tmp/firmware-$v.zip"
+              unzip -o "/tmp/firmware-$v.zip" -d site/firmware
+            else
+              echo "no firmware-$v.zip asset on $TAG, falling back to its Build artifact"
+              if [ -z "$RUN" ]; then
+                RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --branch "$TAG" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+                echo "build run $RUN"
+              fi
+              gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n "firmware-$v" -D site/firmware || echo "no $v firmware for $TAG"
+            fi
+          done
+          bash scripts/add_beta_channel.sh site
+          # Map landmark formats only beta has yet, for beta panels.
+          bash scripts/add_land_files.sh site
+          # Give every manifest the product name.
+          ./scripts/set_manifest_name.sh site/firmware
+          bash scripts/check_site_firmware.sh site "$TAG"
+          # An offer read before this deploy still installs.
+          bash scripts/keep_previous_ota.sh site
+          # crash_report.py reads ELFs from the release zips.
+          find site/firmware -name '*.elf' -print -delete
+          sed -i "s/__VERSION__/${TAG}/g" site/index.html
+          # Support's FAQPage JSON-LD, sitemap.xml and robots.txt.
+          python3 scripts/site_seo.py build site
+          ls -laR site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      # A deploy of a commit Pages had deployed before once reported success
+      # and changed nothing. Beta publishes redeploy main's commit,
+      # so check the beta really went live instead of leaving the bars on the
+      # old one without a word. The query string gets past the CDN's cache.
+      # A run a beta publish started that deployed no beta channel at all
+      # (add_beta_channel.sh left it out) took the bars' channel off the
+      # site, so it fails too.
+      - name: The update feed is live
+        id: feed_live
+        env:
+          FROM_BETA: ${{ inputs.from_beta }}
+        run: |
+          set -uo pipefail
+          if [ ! -f site/firmware/beta/scoreboard75/manifest.json ] && [ "$FROM_BETA" = true ]; then
+            echo "::error::A beta publish started this run, but the deploy has no beta channel (Assemble site says why), so bar panels find no manifest until the next deploy."
+            exit 1
+          fi
+          bash scripts/check_live_feed.sh site
+      # A copy of the update feed on a second host, for a project that has one
+      # (scripts/publish_mirror.sh). Without the Cloudflare secrets it warns
+      # and does nothing; firmware built from this repo reads no mirror. Goes
+      # even if the check above gave up on GitHub Pages.
+      - name: Publish the update mirror
+        if: success() || steps.feed_live.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MIRROR_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MIRROR_HOST: ${{ vars.MIRROR_HOST }}
+        run: bash scripts/publish_mirror.sh site
