@@ -24,9 +24,9 @@ Some bar, hotel and dorm Wi-Fi lets the panel join and then wants you to sign in
 
 ## Saved networks
 
-The panel remembers up to five Wi-Fi networks, like your home, a phone hotspot and a friend's house. At start-up it joins whichever saved network it can see, trying the last one that worked first. Set it up on a phone hotspot for a tailgate and it still knows your home network when you get back.
+The panel remembers up to five Wi-Fi networks, like your home, a phone hotspot and a friend's house. At start-up it joins whichever saved network it can see, trying them in the order listed on the settings page, where you can add, reorder or forget them. Set it up on a phone hotspot for a tailgate and it still knows your home network when you get back.
 
-The Device card on the device page lists the saved networks under **Wi-Fi networks**, in the order the panel tries them, with **Connected** beside the one it's on, or **Tried first** beside the top one. **Forget** takes a network off the list. If the panel is on that network now, it stays connected until that connection drops or the panel restarts, and after that it doesn't join that network again, unless it was the only one on the list (see below).
+The Device card on the device page lists the saved networks under **Wi-Fi networks**, in the order the panel tries them, with **Connected** beside the one it's on, or **Tried first** beside the top one. **Move up** puts a network one place earlier. **Forget** takes a network off the list. If the panel is on that network now, it stays connected until that connection drops or the panel restarts, and after that it doesn't join that network again, unless it was the only one on the list (see below).
 
 <figure class="page-shot">
 
@@ -35,13 +35,15 @@ The Device card on the device page lists the saved networks under **Wi-Fi networ
 <figcaption>Wi-Fi networks in the Device card on the device page</figcaption>
 </figure>
 
-When the list is full, adding a sixth network drops the one at the bottom. The panel always keeps one network to join, so forgetting the last one doesn't take it off Wi-Fi: the panel keeps joining that network and puts it back on the list the next time it connects. Only [Factory reset](/using/buttons-and-resets/#factory-reset) clears them all.
+When the list is full, the device page takes no more until you forget one, and setting the panel up on a sixth network drops the one at the bottom. The panel always keeps one network to join, so forgetting the last one doesn't take it off Wi-Fi: the panel keeps joining that network and puts it back on the list the next time it connects. Only [Factory reset](/using/buttons-and-resets/#factory-reset) clears them all.
 
 [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) keeps the saved networks. The panel restarts into setup for 15 minutes so you can add a network, and takes a 5 second turn saying **Unplug it to / rejoin / saved Wi-Fi** after every 13 seconds of the setup steps. Unplug it and plug it back in, or let the 15 minutes run out, and it goes back to the saved networks. If you're still connected to its hotspot when the time is up, it waits a little longer.
 
 ## Adding a network
 
-Every network you set the panel up on is added to the top of the list. There are three ways:
+To add a network while the panel is on Wi-Fi, type its name and password under **Add a network** in the Device card. It goes to the end of the list and is used from the next restart. The panel never shows a saved password again.
+
+A network you set the panel up on goes to the top of the list. There are three ways:
 
 - **The panel's hotspot.** Off Wi-Fi, the panel starts its own Wi-Fi network named **Apollo Pulse** and six letters and numbers, like **Apollo Pulse 2f6a70**. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Once the hotspot is up, the screen shows two steps: **1 Join Wi-Fi / Apollo Pulse 2f6a70**, then **2 Open 192.168.4.1 / or scan the code**, with a QR code that opens the setup page. Join the hotspot from your phone's or laptop's Wi-Fi list; the setup page usually opens by itself, or scan the code or open `192.168.4.1`. Pick your Wi-Fi network, enter the password and save. While it joins, the panel says **JOINING** and the network's name. If it isn't on after about 30 seconds, it says **Can't join** over the same two steps, and it keeps trying that network: join the hotspot again and give it the network again if the password was wrong.
 - **The installer.** Right after you install the firmware from your browser, the installer offers to put the panel on your Wi-Fi. Enter your network name and password there. The panel says **JOINING** and, if it isn't on after about 30 seconds, **Can't join**, the same way. See [Connect your panel to Wi-Fi](/get-started/setup/#put-it-on-wi-fi-from-the-installer).

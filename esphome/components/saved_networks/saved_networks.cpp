@@ -9,6 +9,7 @@
 #include "esphome/components/improv_ble/improv_ble_component.h"
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <span>
@@ -95,11 +96,8 @@ void SavedNetworks::apply_() {
     wifi::WiFiAP ap{};
     ap.set_ssid(this->list_.nets[i].ssid);
     ap.set_password(this->list_.nets[i].password);
-    // The last network that worked outranks the rest; among those the scan
-    // sort falls through to signal strength. ESPHome lowers a priority by
-    // one per failed attempt, so a front network that is not answering
-    // gives way after one try.
-    ap.set_priority(i == 0 ? 1 : 0);
+    // In the list's order, whatever the signal strengths.
+    ap.set_priority(wifi_list::priority_at(i, this->list_.count));
     return ap;
   };
   // set_sta() first, for the selected index: it leaves the front network
@@ -135,12 +133,43 @@ void SavedNetworks::note_connected(const wifi::WiFiAP &ap) {
   bool changed;
   {
     std::lock_guard<std::mutex> lock(this->mutex_);
-    changed = wifi_list::put_front(this->list_, ssid.c_str(), ap.get_password().c_str());
+    const bool typed = std::find(this->typed_.begin(), this->typed_.end(), ssid) != this->typed_.end();
+    changed = wifi_list::note_joined(this->list_, ssid.c_str(), ap.get_password().c_str(), typed);
   }
   if (!changed)
     return;
-  ESP_LOGI(TAG, "%s is now the first network to try", ssid.c_str());
+  ESP_LOGI(TAG, "Saved %s", ssid.c_str());
   this->save_();
+}
+
+AddResult SavedNetworks::add(const std::string &ssid, const std::string &password) {
+  // A zero byte would cut either short.
+  if (ssid.find('\0') != std::string::npos)
+    return AddResult::BAD_NAME;
+  if (password.find('\0') != std::string::npos)
+    return AddResult::BAD_PASSWORD;
+  AddResult result;
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    result = wifi_list::add(this->list_, ssid.c_str(), password.c_str());
+    if (result == AddResult::UPDATED && std::find(this->typed_.begin(), this->typed_.end(), ssid) == this->typed_.end())
+      this->typed_.push_back(ssid);
+  }
+  if (result == AddResult::ADDED || result == AddResult::UPDATED) {
+    ESP_LOGI(TAG, "%s %s", result == AddResult::ADDED ? "Added" : "New password for", ssid.c_str());
+    this->defer([this]() { this->save_(); });
+  }
+  return result;
+}
+
+bool SavedNetworks::move_up(const std::string &ssid) {
+  {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    if (!wifi_list::move_up(this->list_, ssid.c_str()))
+      return false;
+  }
+  this->defer([this]() { this->save_(); });
+  return true;
 }
 
 bool SavedNetworks::forget(const std::string &ssid) {

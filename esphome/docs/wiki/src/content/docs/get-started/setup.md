@@ -249,7 +249,7 @@ After **Reset Wi-Fi** or **Factory reset** on the device page, the page's messag
 
 ## The panel remembers up to five networks
 
-Every network you set up is added to a list of up to five. Set the panel up on a phone hotspot for a tailgate, and it still knows your home network when it gets back. When it starts, it joins whichever saved network it can see, trying the last one that worked first.
+Every network you set up is added to a list of up to five. Set the panel up on a phone hotspot for a tailgate, and it still knows your home network when it gets back. When it starts, it joins whichever saved network it can see, trying them in the order listed on the settings page, where you can add, reorder or forget them.
 
 The Device card on the device page lists the saved networks under **Wi-Fi networks**. **Connected** marks the one in use, and **Tried first** marks the one it tries first. **Forget** takes a network off the list.
 

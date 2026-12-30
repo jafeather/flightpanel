@@ -235,7 +235,7 @@ PxBox code_at(const BootBoxes &b, int w) {
 
 void test_screens() {
   const ReviewFonts fonts;
-  const char *busy[4] = {"", "Looking up", "scores", ""};
+  const char *busy[4] = {"", "Looking for", "planes", ""};
   const char *const ips[] = {"1.1.1.1", "192.168.1.50", "255.255.255.255"};
   for (const Size &s : kSizes)
     for (int card = -1; card < kCardKinds; card++)
@@ -280,7 +280,7 @@ void test_screens() {
 
 // Each card line fits, the longest address and name included
 void test_card_text() {
-  const std::string ip = "255.255.255.255", suffix = "ffffff", host = "gameday-ffffff";
+  const std::string ip = "255.255.255.255", suffix = "ffffff", host = "flightpanel-ffffff";
   for (int k = 0; k < kCardKinds; k++) {
     const Card64 c = card64((CardKind) k, suffix, k <= (int) CardKind::CANT_JOIN ? kHotspotIp : ip);
     BCHECK(c.n >= 4, "card %d: %d lines", k, c.n);
@@ -319,12 +319,12 @@ void test_card_text() {
     }
   }
   // Wide enough: the .local name; narrow: none
-  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "gameday-2f6a70", 31).l[3] ==
-             "or gameday-2f6a70.local",
+  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "flightpanel-2f6a70", 31).l[3] ==
+             "or flightpanel-2f6a70.local",
          "the name where it fits");
-  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "gameday-2f6a70", 19).l[3] == "on the same Wi-Fi",
+  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "flightpanel-2f6a70", 19).l[3] == "on the same Wi-Fi",
          "no split name");
-  BCHECK(card_wide(CardKind::SETUP, "2f6a70", "192.168.4.1", "", 19).l[1] == "Apollo Pulse 2f6a70",
+  BCHECK(card_wide(CardKind::SETUP, "2f6a70", "192.168.4.1", "", 19).l[1] == "Flight Setup 2f6a70",
          "the hotspot's whole name");
 }
 

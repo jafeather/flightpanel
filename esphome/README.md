@@ -121,12 +121,13 @@ The parser and game logic have host tests: `make -C tests` (needs g++). The devi
 
 ### On your network
 
-The panel is a score display, and it treats your home network as trusted.
-Anyone already on your Wi-Fi can open its page and change the team, and
-updates are not password protected. That is a deliberate trade: it keeps
-setup to a scan of the panel's QR code and keeps the panel working when
-your phone is the only thing that knows it exists. It is not designed to
-be exposed to the internet, so do not forward a port to it.
+In this build the settings page and updates over Wi-Fi ask for a password
+(user name `admin`), set in `firmware/secrets.yaml` when it is built. The
+page is plain HTTP, so the password itself stays off the network (digest
+sign-in) but what you change on the page can be read there. The setup
+hotspot has no password: while the panel is off Wi-Fi, anyone near it can
+give it a network, and nothing else. It is not designed to be exposed to
+the internet, so do not forward a port to it.
 
 ## Contributing
 

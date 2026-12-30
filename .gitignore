@@ -1,0 +1,9 @@
+# Private or generated: never commit these
+secrets.yaml
+config.json
+wled-backup*
+*.log
+build-output*/
+venv/
+__pycache__/
+.DS_Store

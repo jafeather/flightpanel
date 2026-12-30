@@ -16,8 +16,7 @@
 #define LAND_ALLOC(n) malloc(n)
 #endif
 
-#include "map_canvas.h"
-#include "weather.h"
+#include "map_math.h"
 
 namespace espn {
 
@@ -79,8 +78,8 @@ __attribute__((noinline)) bool on_ring(const Box &b, int cx, int cy, int r) {
 }
 
 __attribute__((noinline)) void world(float lat, float lon, float &x, float &y) {
-  x = wx::merc_px_x(lon, wx::kRadarZoom);
-  y = wx::merc_px_y(lat, wx::kRadarZoom);
+  x = merc_px_x(lon, kMapZoom);
+  y = merc_px_y(lat, kMapZoom);
 }
 
 void walk(Px565 &p, int x0, int y0, int x1, int y1, uint16_t c, bool dotted, int &step) {
@@ -409,7 +408,7 @@ MapProj map_proj(int32_t lat_e4, int32_t lon_e4, float s, int w, int h) {
 bool map_xyf(const MapProj &p, float lat, float lon, float &x, float &y) {
   world(lat, lon, x, y);
   // The shorter way round, across the 180th meridian
-  constexpr float kWorld = (float) (wx::kTilePx << wx::kRadarZoom);
+  constexpr float kWorld = (float) (kTilePx << kMapZoom);
   float dx = x - p.wx;
   if (dx > kWorld / 2)
     dx -= kWorld;
@@ -430,15 +429,15 @@ bool map_xy(const MapProj &p, float lat, float lon, int &x, int &y) {
   return true;
 }
 
-float map_scale_weather(int w, int h) { return (float) (w > h ? w : h) / (float) wx::kTilePx; }
+float map_scale_weather(int w, int h) { return (float) (w > h ? w : h) / (float) kTilePx; }
 
 float map_scale_ring(int32_t lat_e4, int ring_px, float radius_m) {
-  return radius_m > 0 ? ring_px * wx::ground_m_per_px(lat_e4 / 10000.0f, wx::kRadarZoom) / radius_m : 0.0f;
+  return radius_m > 0 ? ring_px * ground_m_per_px(lat_e4 / 10000.0f, kMapZoom) / radius_m : 0.0f;
 }
 
 int map_min_class(const AppMap &m) {
   const float s = m.scale_q16 / 65536.0f;
-  const float kpp = s > 0 ? wx::ground_m_per_px(m.lat_e4 / 10000.0f, wx::kRadarZoom) / s / 1000.0f : 99.0f;
+  const float kpp = s > 0 ? ground_m_per_px(m.lat_e4 / 10000.0f, kMapZoom) / s / 1000.0f : 99.0f;
   return kpp < 1.0f ? 1 : kpp < 3.0f ? 2 : 3;
 }
 
@@ -481,7 +480,7 @@ int map_labels(const AppMap &m, const LandSet &s, MapLabel *out, int cap) {
   const Box home = taken[home_at];
   bool home_named = false;
   // Home's town: the nearest place close enough on the ground
-  const float kpp = wx::ground_m_per_px(m.lat_e4 / 10000.0f, wx::kRadarZoom) / (m.scale_q16 / 65536.0f) / 1000.0f;
+  const float kpp = ground_m_per_px(m.lat_e4 / 10000.0f, kMapZoom) / (m.scale_q16 / 65536.0f) / 1000.0f;
   int home_c = -1;
   float best = 1e9f;
   for (int c = 0; c < nc; c++) {

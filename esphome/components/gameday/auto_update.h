@@ -2,17 +2,12 @@
 // release on its own. Pure, with no ESPHome includes, so the host tests
 // compile it directly.
 //
-// The rules: only between 3 and 5 AM panel time, never while a game the
-// panel follows is live, one try a night, and not on the night a release is
-// first seen (UpdateSeen). A failed or interrupted
+// The rules: only between 3 and 5 AM panel time, one try a night, and not on
+// the night a release is first seen (UpdateSeen). A failed or interrupted
 // install leaves the old firmware running (the new image only boots once it
 // is fully written and checked), and the next try is the next night. A
 // release that rolled back on the panel is not installed on its own again
 // (UpdateMark below).
-//
-// The bar build (firmware/pages/bar.yaml) runs the same rules against the
-// beta channel with the setting always on, plus "Install now"
-// (install_now_listed) for pushing a fix to one bar without waiting.
 #pragma once
 
 #include <cstdint>
@@ -28,8 +23,7 @@ static const int kAutoUpdateEndHour = 5;
 // The local date this much later names a moment's night.
 static const int kAutoUpdateNightShiftHours = 24 - kAutoUpdateEndHour;
 // Each panel starts at its own minute in the first hour so a house full of
-// panels, or the whole fleet, doesn't download at once. The second hour is
-// left for a panel held off by a late game.
+// panels, or the whole fleet, doesn't download at once.
 static const int kAutoUpdateSpreadMinutes = 60;
 
 // The panel's own start minute, 0 to kAutoUpdateSpreadMinutes - 1, from the
@@ -197,46 +191,10 @@ inline bool update_failed_here(const UpdateMark &m, const std::string &latest) {
 enum class AutoUpdateStep : uint8_t {
   IDLE,       // off, outside the window, before the panel's minute, or done for tonight
   CHECK,      // read the manifest now, then come back
-  WAIT_GAME,  // an update is waiting but a followed game is live
   INSTALL,    // record tonight's try, then install
-  INSTALL_NOW,  // record the try for this version, then install (install_now_listed)
   SKIP_FAILED,  // the release on offer rolled back here; leave it to a manual install
   WAIT_NEW,     // first seen tonight; installs tomorrow night
 };
-
-// "Install now" for the beta channel: the publisher names panels in the
-// release summary ("... Install now: gameday-aba970 gameday-500ebc", or
-// "all"), and a listed bar panel installs at its next manifest read, any hour,
-// instead of waiting for the night. Names are separated by spaces or commas,
-// and capitals match too: the publish form (build.yml) takes them, and a
-// panel's name is lower case.
-static const char kInstallNowTag[] = "Install now:";
-
-inline std::string ascii_lower(std::string s) {
-  for (char &c : s)
-    if (c >= 'A' && c <= 'Z')
-      c = (char) (c - 'A' + 'a');
-  return s;
-}
-
-inline bool install_now_listed(const std::string &summary, const std::string &name) {
-  size_t at = summary.find(kInstallNowTag);
-  if (at == std::string::npos || name.empty())
-    return false;
-  const std::string me = ascii_lower(name);
-  size_t i = at + sizeof(kInstallNowTag) - 1;
-  while (i < summary.size()) {
-    while (i < summary.size() && (summary[i] == ' ' || summary[i] == ','))
-      i++;
-    size_t start = i;
-    while (i < summary.size() && summary[i] != ' ' && summary[i] != ',')
-      i++;
-    std::string word = ascii_lower(summary.substr(start, i - start));
-    if (word == me || word == "all")
-      return true;
-  }
-  return false;
-}
 
 struct AutoUpdateInputs {
   bool enabled{false};
@@ -250,15 +208,11 @@ struct AutoUpdateInputs {
   bool check_done{false};  // tonight's read has had time to come back
   bool available{false};   // the update entity says a different version is out
   bool newer{false};       // and version_newer() agrees it is newer
-  bool live{false};        // a game the panel follows is in progress
-  bool now{false};         // install_now_listed() and not tried for this version yet
   bool failed{false};      // update_failed_here() for the release on offer
   bool fresh{false};       // update_seen_tonight() for the release on offer
 };
 
 inline AutoUpdateStep auto_update_step(const AutoUpdateInputs &in) {
-  if (in.enabled && in.now && in.available && in.newer && !in.failed)
-    return in.live ? AutoUpdateStep::WAIT_GAME : AutoUpdateStep::INSTALL_NOW;
   if (!in.enabled || !in.clock_valid || in.tried_day == in.today)
     return AutoUpdateStep::IDLE;
   if (in.hour < kAutoUpdateStartHour || in.hour >= kAutoUpdateEndHour)
@@ -274,8 +228,6 @@ inline AutoUpdateStep auto_update_step(const AutoUpdateInputs &in) {
     return AutoUpdateStep::SKIP_FAILED;
   if (in.fresh)
     return AutoUpdateStep::WAIT_NEW;
-  if (in.live)
-    return AutoUpdateStep::WAIT_GAME;
   return AutoUpdateStep::INSTALL;
 }
 

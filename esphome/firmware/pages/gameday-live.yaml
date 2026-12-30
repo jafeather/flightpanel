@@ -1,13 +1,13 @@
-# Apollo Automation Pulse scoreboard page (LVGL). Adapted from hub75-studio's Team Tracker
-# Live page (MIT, Stuart Parmenter). One file for every panel arrangement: on
-# a 64-wide display it stacks logos over scores; at 128 wide and up it spreads
-# logos to the edges with big scores, records, and timeout pips in the middle.
-# Drawn by board_view.h; split.h adds a second area.
+# The flight board (LVGL): one page for every panel arrangement. The flights
+# place their own labels, logos and pictures (components/gameday/board_view.h);
+# the page only holds the two containers, the clock card and the line along the
+# bottom. Adapted from Apollo Automation Pulse's scoreboard page, itself from
+# hub75-studio's Team Tracker Live page (MIT, Stuart Parmenter).
 
 lvgl_page_manager:
   pages:
     - page: gameday_live
-      friendly_name: "Scoreboard"
+      friendly_name: "Flights"
 
 esphome:
   on_boot:
@@ -17,21 +17,9 @@ esphome:
             id(shared_scroll_speed).add_on_state_callback([](float sp) {
               id(tt_ticker_timing).execute();
               // Restart the scroll so the new speed shows straight away.
-              // A paged second-area ticker keeps still.
-              for (lv_obj_t *l : {id(tt_game_status_lbl), id(gd_lower_ticker_lbl)}) {
-                const lv_label_long_mode_t m = lv_label_get_long_mode(l);
-                lv_label_set_long_mode(l, LV_LABEL_LONG_CLIP);
-                lv_label_set_long_mode(l, m);
-              }
+              lv_label_set_long_mode(id(tt_ticker_lbl), LV_LABEL_LONG_CLIP);
+              lv_label_set_long_mode(id(tt_ticker_lbl), LV_LABEL_LONG_SCROLL_CIRCULAR);
             });
-
-# Fireworks: one 128x64 canvas, board or second area
-lvgl_canvas_fx:
-  - id: tt_fx
-    effect: fireworks
-    canvas: tt_fx_canvas
-    fps: 30
-    start_paused: true
 
 script:
   # The ticker's scroll time for its current line at the Scroll Speed setting
@@ -39,223 +27,56 @@ script:
   # fixed time, so the time follows the line's width in pixels, and every line
   # moves at the same pace whatever its length. Run when the line or the
   # setting changes.
-  # The 2x2's bigger ticker (gd_lower_ticker_lbl) gets the same treatment.
   - id: tt_ticker_timing
     then:
       - lambda: |-
           const float sp = id(shared_scroll_speed).has_state() ? id(shared_scroll_speed).state : 5.0f;
-          for (lv_obj_t *l : {id(tt_game_status_lbl), id(gd_lower_ticker_lbl)}) {
-            const char *t = lv_label_get_text(l);
-            const lv_font_t *font = lv_obj_get_style_text_font(l, LV_PART_MAIN);
-            lv_point_t sz;
-            const lv_text_flag_t flag = lv_label_get_recolor(l) ? LV_TEXT_FLAG_RECOLOR : LV_TEXT_FLAG_NONE;
-            lv_text_get_size(&sz, t ? t : "", font, 0, 0, LV_COORD_MAX, flag);
-            const int32_t gap = 3 * lv_font_get_glyph_width(font, ' ', ' ');
-            const uint32_t ms = gameday::ticker_scroll_ms(sz.x, gap, sp);
-            // Only when it changes
-            if (lv_obj_get_style_anim_duration(l, LV_PART_MAIN) != ms)
-              lv_obj_set_style_anim_duration(l, ms, LV_PART_MAIN);
-          }
+          lv_obj_t *l = id(tt_ticker_lbl);
+          const char *t = lv_label_get_text(l);
+          const lv_font_t *font = lv_obj_get_style_text_font(l, LV_PART_MAIN);
+          lv_point_t sz;
+          lv_text_get_size(&sz, t ? t : "", font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+          const int32_t gap = 3 * lv_font_get_glyph_width(font, ' ', ' ');
+          const uint32_t ms = gameday::ticker_scroll_ms(sz.x, gap, sp);
+          // Only when it changes
+          if (lv_obj_get_style_anim_duration(l, LV_PART_MAIN) != ms)
+            lv_obj_set_style_anim_duration(l, ms, LV_PART_MAIN);
 
-  - id: tt_hide_splash
-    mode: restart
-    then:
-      - delay: !lambda 'return gameday::splash_stay_ms();'
-      - lambda: |-
-          if (gameday::BoardView *v = gameday::board_view())
-            gameday::board_hide_splash(*v);
-          else
-            lv_obj_add_flag(id(tt_splash), LV_OBJ_FLAG_HIDDEN);
-
-  # Binds the renderer once, by whichever runs first
   - id: tt_bind_view
     then:
       - lambda: |-
-          if (gameday::board_view() != nullptr)
-            return;
           gameday::BoardView v;
-          v.game = id(tt_game_container);
-          v.no_game = id(tt_no_game_container);
           v.board = id(gd_board_container);
-          v.logo[0] = id(gd_team_logo_img);
-          v.logo[1] = id(gd_opp_logo_img);
-          v.badge[0] = id(gd_team_badge);
-          v.badge[1] = id(gd_opp_badge);
-          v.badge_lbl[0] = id(gd_team_badge_lbl);
-          v.badge_lbl[1] = id(gd_opp_badge_lbl);
-          v.abbr[0] = id(tt_away_team_lbl);
-          v.abbr[1] = id(tt_home_team_lbl);
-          v.score[0] = id(tt_away_score_lbl);
-          v.score[1] = id(tt_home_score_lbl);
-          v.rec[0] = id(tt_away_rec_lbl);
-          v.rec[1] = id(tt_home_rec_lbl);
-          v.poss[0] = id(tt_away_poss);
-          v.poss[1] = id(tt_home_poss);
-          v.clock = id(tt_clock_lbl);
-          v.down = id(tt_down_lbl);
-          v.pip[0] = id(tt_away_to1);
-          v.pip[1] = id(tt_away_to2);
-          v.pip[2] = id(tt_away_to3);
-          v.pip[3] = id(tt_home_to1);
-          v.pip[4] = id(tt_home_to2);
-          v.pip[5] = id(tt_home_to3);
-          v.base[0] = id(tt_base1);
-          v.base[1] = id(tt_base2);
-          v.base[2] = id(tt_base3);
-          v.out[0] = id(tt_out1);
-          v.out[1] = id(tt_out2);
-          v.out[2] = id(tt_out3);
-          v.count = id(tt_count_lbl);
-          v.outs = id(tt_outs_lbl);
-          v.ticker = id(tt_game_status_lbl);
-          v.msg = id(tt_no_game_msg_lbl);
+          v.no_board = id(tt_message_container);
+          v.ticker = id(tt_ticker_lbl);
+          v.msg = id(tt_message_lbl);
           v.clock_time = id(gd_clock_time_lbl);
           v.clock_sub = id(gd_clock_sub_lbl);
-          v.splash = id(tt_splash);
-          v.splash_lbl = id(tt_splash_lbl);
-          v.line = id(gd_board_line)->obj;
-          v.fx = id(tt_fx_canvas);
-          v.fx_run = [](bool on) {
-            if (on)
-              id(tt_fx).resume();
-            else
-              id(tt_fx).pause();
-          };
           v.f8 = id(spleen_8)->get_lv_font();
           v.f12 = id(spleen_12)->get_lv_font();
           v.f16 = id(spleen_16)->get_lv_font();
           v.f24 = id(spleen_24)->get_lv_font();
           v.f32 = id(spleen_32)->get_lv_font();
-          v.blank = id(gd_logo_blank);
-          v.w = lv_disp_get_hor_res(lv_disp_get_default());
-          gameday::BoardView *bv = gameday::board_view_set(v);
-          if (bv == nullptr)
-            return;
-          gameday::board_build(*bv);
-          gameday::area_build(id(gd_lower), id(gd_lower_time_lbl), id(gd_lower_date_lbl), id(gd_lower_ticker_lbl),
-                              *bv, id(gd_logo_blank));
+          v.pics = id(gameday_ctl).pics();
+          if (gameday::BoardView *bv = gameday::board_view_set(v)) {
+            gameday::board_build(*bv);
+            gameday::board_layout(*bv, id(gameday_ctl).panel_w(), id(gameday_ctl).panel_h(), id(gameday_ctl).sizes());
+          }
 
   - id: tt_apply_layout
     then:
       - lambda: |-
-          // Measure the display and lay the scoreboard out to fit it.
-          // Everything is positioned here rather than in the widget config so
-          // one page file serves 64x64, 128x64, and wider chains alike.
-          const ::espn::SplitArea area = id(gameday_ctl).split_area();
-          const gameday::Sizes sizes = id(gameday_ctl).sizes();
-          const int W = area.main_w;
-          const int screen_h = lv_disp_get_ver_res(lv_disp_get_default());
-          // 128 on a 2x2 whose display fills the panel
-          const int H = area.main_h;
-          const bool wide = W >= 128;
-          if (gameday::board_view() == nullptr)
-            id(tt_bind_view).execute();
-          if (gameday::board_view() != nullptr)
-            gameday::board_layout(*gameday::board_view(), W, H, screen_h, sizes);
-          if (gameday::AreaView *a = gameday::area_view()) {
-            gameday::area_layout(*a, area.on, area.x, area.y, area.w, area.h, sizes);
-            id(gameday_ctl).redraw_area();
-          }
-          // The leaderboard (golf, racing): a status row and six rows of
-          // place, name, value (golf's score to par, racing's car number) and
-          // (wide) detail (holes played, a gap), in spleen_8 (5 px a
-          // character). Each column is its own label, cut to fit by the
-          // component. gd_board sets the one-panel name width and value
-          // column for the sport on the board.
-          lv_obj_t *gpos[6] = {id(gd_board_pos1), id(gd_board_pos2), id(gd_board_pos3),
-                               id(gd_board_pos4), id(gd_board_pos5), id(gd_board_pos6)};
-          lv_obj_t *gname[6] = {id(gd_board_name1), id(gd_board_name2), id(gd_board_name3),
-                                id(gd_board_name4), id(gd_board_name5), id(gd_board_name6)};
-          lv_obj_t *gvalue[6] = {id(gd_board_value1), id(gd_board_value2), id(gd_board_value3),
-                                 id(gd_board_value4), id(gd_board_value5), id(gd_board_value6)};
-          lv_obj_t *gdetail[6] = {id(gd_board_detail1), id(gd_board_detail2), id(gd_board_detail3),
-                                  id(gd_board_detail4), id(gd_board_detail5), id(gd_board_detail6)};
-          if (wide) {
-            // The event's name left, the status right, at W - 2
-            lv_obj_set_pos(id(gd_board_title_lbl), 2, 0);
-            lv_obj_set_width(id(gd_board_title_lbl), W - 4);
-            lv_obj_clear_flag(id(gd_board_title_lbl), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_pos(id(gd_board_status_lbl), 0, 0);
-            lv_obj_set_width(id(gd_board_status_lbl), W - 2);
-            lv_obj_set_style_text_align(id(gd_board_status_lbl), LV_TEXT_ALIGN_RIGHT, 0);
-          } else {
-            lv_obj_add_flag(id(gd_board_title_lbl), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_pos(id(gd_board_status_lbl), 0, 0);
-            lv_obj_set_width(id(gd_board_status_lbl), W);
-            lv_obj_set_style_text_align(id(gd_board_status_lbl), LV_TEXT_ALIGN_CENTER, 0);
-          }
-          // Rows are 128 wide, centered on wider boards.
-          const int bx = W > 128 ? (W - 128) / 2 : 0;
-          for (int i = 0; i < 6; i++) {
-            // Each row's look is set here, once, rather than per label in
-            // the widget list: 24 labels' worth of setup code.
-            lv_obj_t *cells[4] = {gpos[i], gname[i], gvalue[i], gdetail[i]};
-            for (int c = 0; c < 4; c++) {
-              lv_obj_set_style_text_font(cells[c], id(spleen_8), 0);
-              lv_label_set_long_mode(cells[c], LV_LABEL_LONG_CLIP);
-              lv_obj_set_style_text_align(cells[c], c == 1 ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_RIGHT, 0);
-              // Place and detail are gray; name and value get their colors
-              // from gd_board.
-              lv_obj_set_style_text_opa(cells[c], c == 2 ? LV_OPA_COVER : c == 1 ? 230 : 191, 0);
-              if (c == 0 || c == 3)
-                lv_obj_set_style_text_color(cells[c], lv_color_hex(0xA0A0A0), 0);
-            }
-            const int y = 8 + 8 * i;
-            lv_obj_set_pos(gpos[i], bx + (wide ? 2 : 0), y);
-            lv_obj_set_width(gpos[i], 10);
-            lv_obj_set_pos(gname[i], bx + (wide ? 16 : 12), y);
-            lv_obj_set_width(gname[i], wide ? 55 : 35);
-            lv_obj_set_pos(gvalue[i], bx + (wide ? 74 : 49), y);
-            lv_obj_set_width(gvalue[i], 15);
-            lv_obj_set_pos(gdetail[i], bx + 94, y);
-            lv_obj_set_width(gdetail[i], 30);
-            if (wide)
-              lv_obj_clear_flag(gdetail[i], LV_OBJ_FLAG_HIDDEN);
-            else
-              lv_obj_add_flag(gdetail[i], LV_OBJ_FLAG_HIDDEN);
-          }
+          if (gameday::BoardView *v = gameday::board_view())
+            gameday::board_layout(*v, id(gameday_ctl).panel_w(), id(gameday_ctl).panel_h(), id(gameday_ctl).sizes());
 
-  # The leaderboard (gd_board_container), from the columns the component cut
-  # to fit (espn::board_lines), already plain ASCII. It reads them from the
-  # update being drawn rather than taking them as arguments. A label is only
-  # rewritten when its text changes; rows past the list are blanked. On one
-  # panel the sport decides the name's width and whether the value column
-  # shows (board_value_narrow), so a page reload runs this after
-  # tt_apply_layout too.
-  - id: gd_board
-    then:
-      - lambda: |-
-          const gameday::UpdateFields &f = id(gameday_ctl).board_fields();
-          if (!f.board)
-            return;
-          auto put = [](lv_obj_t *lbl, const std::string &text) {
-            const char *cur = lv_label_get_text(lbl);
-            if (cur == nullptr || text != cur)
-              lv_label_set_text(lbl, text.c_str());
-          };
-          put(id(gd_board_title_lbl), f.board_title);
-          put(id(gd_board_status_lbl), f.board_status);
-          lv_obj_set_style_text_color(id(gd_board_status_lbl), lv_color_hex(f.board_status_color), 0);
-          lv_obj_t *gpos[6] = {id(gd_board_pos1), id(gd_board_pos2), id(gd_board_pos3),
-                               id(gd_board_pos4), id(gd_board_pos5), id(gd_board_pos6)};
-          lv_obj_t *gname[6] = {id(gd_board_name1), id(gd_board_name2), id(gd_board_name3),
-                                id(gd_board_name4), id(gd_board_name5), id(gd_board_name6)};
-          lv_obj_t *gvalue[6] = {id(gd_board_value1), id(gd_board_value2), id(gd_board_value3),
-                                 id(gd_board_value4), id(gd_board_value5), id(gd_board_value6)};
-          lv_obj_t *gdetail[6] = {id(gd_board_detail1), id(gd_board_detail2), id(gd_board_detail3),
-                                  id(gd_board_detail4), id(gd_board_detail5), id(gd_board_detail6)};
-          // The sport's columns on one panel, or another display's own.
-          gameday::rows_put(gpos, gname, gvalue, gdetail, id(gameday_ctl).split_area().main_w, f);
-
-  # The off-season clock's time, and the date when that line has no next
-  # game, in the panel's time zone. A label is only rewritten when its text
-  # changes, so once a minute.
+  # The night clock's time and date, in the panel's time zone. A label is
+  # only rewritten when its text changes, so once a minute.
   - id: gd_clock_tick
     then:
       - lambda: |-
           ESPTime now = id(ha_time).now();
           if (now.is_valid())
-            gameday::clock_tick(now.to_c_tm(), id(gd_clock_date));
+            gameday::clock_tick(now.to_c_tm());
 
 interval:
   - interval: 1s
@@ -264,11 +85,11 @@ interval:
 
 lvgl:
   style_definitions:
-    - id: tt_st_team_text
+    - id: tt_st_message
       text_opa: 90%
-    - id: tt_st_score_text
+    - id: tt_st_clock
       text_opa: 100%
-    - id: tt_st_status_text
+    - id: tt_st_quiet
       text_opa: 75%
 
   pages:
@@ -278,332 +99,10 @@ lvgl:
       # whenever a container's content overflows. Nothing on the panel
       # scrolls, so turn them off on the page and on every obj below.
       scrollbar_mode: "OFF"
+      # Sizes, places and fonts are applied at runtime (board_layout); the
+      # values here are placeholders.
       widgets:
-        # Container for normal game display. All positions and fonts are
-        # applied at runtime by tt_apply_layout; the values here are placeholders.
-        - obj:
-            id: tt_game_container
-            scrollbar_mode: "OFF"
-            x: 0
-            y: 0
-            width: 64
-            height: 64
-            widgets:
-              - image:
-                  id: gd_team_logo_img
-                  src: gd_logo_blank
-                  x: 0
-                  y: 0
-
-              - image:
-                  id: gd_opp_logo_img
-                  src: gd_logo_blank
-                  x: 32
-                  y: 0
-
-              # Abbreviation badges, each in its logo's place when that side
-              # has no logo: a rounded square in the team's color with a ring
-              # in its second color and the abbreviation on it (badge.h).
-              # The renderer shows them and sets fill, ring, letters.
-              - obj:
-                  id: gd_team_badge
-                  scrollbar_mode: "OFF"
-                  x: 0
-                  y: 0
-                  width: 32
-                  height: 32
-                  radius: 8
-                  pad_all: 0
-                  border_width: 2
-                  border_color: 0xFFFFFF
-                  bg_opa: COVER
-                  bg_color: 0x808080
-                  hidden: true
-                  widgets:
-                    - label:
-                        id: gd_team_badge_lbl
-                        align: CENTER
-                        text_font: spleen_12
-                        text_color: 0xFFFFFF
-                        text: ""
-              - obj:
-                  id: gd_opp_badge
-                  scrollbar_mode: "OFF"
-                  x: 32
-                  y: 0
-                  width: 32
-                  height: 32
-                  radius: 8
-                  pad_all: 0
-                  border_width: 2
-                  border_color: 0xFFFFFF
-                  bg_opa: COVER
-                  bg_color: 0x808080
-                  hidden: true
-                  widgets:
-                    - label:
-                        id: gd_opp_badge_lbl
-                        align: CENTER
-                        text_font: spleen_12
-                        text_color: 0xFFFFFF
-                        text: ""
-
-              - label:
-                  id: tt_away_team_lbl
-                  x: 0
-                  y: 33
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_team_text"]
-
-              - label:
-                  id: tt_home_team_lbl
-                  x: 32
-                  y: 33
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_team_text"]
-
-              - label:
-                  id: tt_away_score_lbl
-                  x: 0
-                  y: 42
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_score_text"]
-
-              - label:
-                  id: tt_home_score_lbl
-                  x: 32
-                  y: 42
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_score_text"]
-
-              - label:
-                  id: tt_clock_lbl
-                  x: 0
-                  y: 33
-                  width: 64
-                  text_align: CENTER
-                  long_mode: CLIP
-                  hidden: true
-                  text: ""
-                  styles: ["tt_st_score_text"]
-
-              - label:
-                  id: tt_down_lbl
-                  x: 0
-                  y: 48
-                  width: 64
-                  text_align: CENTER
-                  long_mode: CLIP
-                  hidden: true
-                  text: ""
-                  styles: ["tt_st_status_text"]
-
-              - label:
-                  id: tt_away_rec_lbl
-                  x: 0
-                  y: 36
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_status_text"]
-
-              - label:
-                  id: tt_home_rec_lbl
-                  x: 32
-                  y: 36
-                  width: 32
-                  text_align: CENTER
-                  text: ""
-                  styles: ["tt_st_status_text"]
-
-              # Possession: a gold underline under the side that has the ball
-              - obj:
-                  id: tt_away_poss
-                  scrollbar_mode: "OFF"
-                  x: 0
-                  y: 0
-                  width: 12
-                  height: 2
-                  radius: 0
-                  bg_opa: COVER
-                  bg_color: 0xFFD000
-                  hidden: true
-              - obj:
-                  id: tt_home_poss
-                  scrollbar_mode: "OFF"
-                  x: 0
-                  y: 0
-                  width: 12
-                  height: 2
-                  radius: 0
-                  bg_opa: COVER
-                  bg_color: 0xFFD000
-                  hidden: true
-              - obj:
-                  id: tt_away_to1
-                  scrollbar_mode: "OFF"
-                  x: 0
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-              - obj:
-                  id: tt_away_to2
-                  scrollbar_mode: "OFF"
-                  x: 7
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-              - obj:
-                  id: tt_away_to3
-                  scrollbar_mode: "OFF"
-                  x: 14
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-              - obj:
-                  id: tt_home_to1
-                  scrollbar_mode: "OFF"
-                  x: 44
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-              - obj:
-                  id: tt_home_to2
-                  scrollbar_mode: "OFF"
-                  x: 51
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-              - obj:
-                  id: tt_home_to3
-                  scrollbar_mode: "OFF"
-                  x: 58
-                  y: 46
-                  width: 5
-                  height: 3
-                  bg_opa: COVER
-                  bg_color: 0x202020
-
-              # Baseball: bases (1st, 2nd, 3rd), outs, and the count on a wide
-              # display. Laid out by tt_apply_layout, shown by the renderer.
-              - obj:
-                  id: tt_base1
-                  scrollbar_mode: "OFF"
-                  width: 3
-                  height: 3
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - obj:
-                  id: tt_base2
-                  scrollbar_mode: "OFF"
-                  width: 3
-                  height: 3
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - obj:
-                  id: tt_base3
-                  scrollbar_mode: "OFF"
-                  width: 3
-                  height: 3
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - obj:
-                  id: tt_out1
-                  scrollbar_mode: "OFF"
-                  width: 2
-                  height: 2
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - obj:
-                  id: tt_out2
-                  scrollbar_mode: "OFF"
-                  width: 2
-                  height: 2
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - obj:
-                  id: tt_out3
-                  scrollbar_mode: "OFF"
-                  width: 2
-                  height: 2
-                  radius: 0
-                  border_width: 0
-                  pad_all: 0
-                  bg_opa: COVER
-                  bg_color: 0x303030
-                  hidden: true
-              - label:
-                  id: tt_count_lbl
-                  x: 0
-                  y: 48
-                  width: 32
-                  text_align: RIGHT
-                  long_mode: CLIP
-                  hidden: true
-                  text: ""
-                  styles: ["tt_st_score_text"]
-              - label:
-                  id: tt_outs_lbl
-                  x: 0
-                  y: 48
-                  width: 32
-                  text_align: LEFT
-                  long_mode: CLIP
-                  hidden: true
-                  text: ""
-                  styles: ["tt_st_score_text"]
-
-              - label:
-                  id: tt_game_status_lbl
-                  x: 0
-                  y: 55
-                  width: 64
-                  text_align: CENTER
-                  long_mode: SCROLL_CIRCULAR
-                  text: ""
-                  styles: ["tt_st_status_text"]
-
-        # The leaderboard (golf, racing): the event and its status on the top
-        # row, six rows of place, name, value and (wide) detail, and the
-        # ticker. Drawn before the splash so it covers this.
+        # What the flights draw
         - obj:
             id: gd_board_container
             scrollbar_mode: "OFF"
@@ -612,181 +111,9 @@ lvgl:
             width: 64
             height: 64
             hidden: true
-            widgets:
-              - label:
-                  id: gd_board_title_lbl
-                  x: 2
-                  y: 0
-                  width: 60
-                  text_align: LEFT
-                  long_mode: CLIP
-                  text_font: spleen_8
-                  hidden: true
-                  text: ""
-                  styles: ["tt_st_team_text"]
-              - label:
-                  id: gd_board_status_lbl
-                  x: 0
-                  y: 0
-                  width: 64
-                  text_align: CENTER
-                  long_mode: CLIP
-                  text_font: spleen_8
-                  text: ""
-                  styles: ["tt_st_score_text"]
-              - label:
-                  id: gd_board_pos1
-                  text: ""
-              - label:
-                  id: gd_board_name1
-                  text: ""
-              - label:
-                  id: gd_board_value1
-                  text: ""
-              - label:
-                  id: gd_board_detail1
-                  text: ""
-              - label:
-                  id: gd_board_pos2
-                  text: ""
-              - label:
-                  id: gd_board_name2
-                  text: ""
-              - label:
-                  id: gd_board_value2
-                  text: ""
-              - label:
-                  id: gd_board_detail2
-                  text: ""
-              - label:
-                  id: gd_board_pos3
-                  text: ""
-              - label:
-                  id: gd_board_name3
-                  text: ""
-              - label:
-                  id: gd_board_value3
-                  text: ""
-              - label:
-                  id: gd_board_detail3
-                  text: ""
-              - label:
-                  id: gd_board_pos4
-                  text: ""
-              - label:
-                  id: gd_board_name4
-                  text: ""
-              - label:
-                  id: gd_board_value4
-                  text: ""
-              - label:
-                  id: gd_board_detail4
-                  text: ""
-              - label:
-                  id: gd_board_pos5
-                  text: ""
-              - label:
-                  id: gd_board_name5
-                  text: ""
-              - label:
-                  id: gd_board_value5
-                  text: ""
-              - label:
-                  id: gd_board_detail5
-                  text: ""
-              - label:
-                  id: gd_board_pos6
-                  text: ""
-              - label:
-                  id: gd_board_name6
-                  text: ""
-              - label:
-                  id: gd_board_value6
-                  text: ""
-              - label:
-                  id: gd_board_detail6
-                  text: ""
-              # Another display's polyline, drawn by board_view.cpp
-              - line:
-                  id: gd_board_line
-                  points:
-                    - 0, 0
-                    - 1, 0
-                  hidden: true
-
-        # Second area (split.h); its ticker clears the guard line
+        # A message, or the night clock
         - obj:
-            id: gd_lower
-            scrollbar_mode: "OFF"
-            x: 0
-            y: 64
-            width: 128
-            height: 64
-            hidden: true
-            widgets:
-              - label:
-                  id: gd_lower_time_lbl
-                  x: 0
-                  y: 5
-                  width: 128
-                  text_align: CENTER
-                  long_mode: CLIP
-                  text_font: spleen_16
-                  text: ""
-                  styles: ["tt_st_score_text"]
-              - label:
-                  id: gd_lower_date_lbl
-                  x: 0
-                  y: 23
-                  width: 128
-                  text_align: CENTER
-                  long_mode: CLIP
-                  text_font: spleen_12
-                  text_color: 0xB0B8C4
-                  text: ""
-              - label:
-                  id: gd_lower_ticker_lbl
-                  x: 0
-                  y: 39
-                  width: 128
-                  text_align: CENTER
-                  long_mode: SCROLL_CIRCULAR
-                  text_font: spleen_16
-                  text: ""
-                  styles: ["tt_st_status_text"]
-
-        # Full-screen score splash (TOUCHDOWN! etc), shown briefly on scores
-        - obj:
-            id: tt_splash
-            scrollbar_mode: "OFF"
-            x: 0
-            y: 0
-            width: 64
-            height: 64
-            hidden: true
-            bg_opa: COVER
-            bg_color: 0x000000
-            widgets:
-              - canvas:
-                  id: tt_fx_canvas
-                  x: 0
-                  y: 0
-                  width: 128
-                  height: 64
-                  hidden: true
-              - label:
-                  id: tt_splash_lbl
-                  x: 0
-                  y: 16
-                  width: 64
-                  text_align: CENTER
-                  long_mode: WRAP
-                  text: ""
-                  styles: ["tt_st_score_text"]
-
-        # Container for "no game" display
-        - obj:
-            id: tt_no_game_container
+            id: tt_message_container
             scrollbar_mode: "OFF"
             x: 0
             y: 0
@@ -795,15 +122,14 @@ lvgl:
             hidden: true
             widgets:
               - label:
-                  id: tt_no_game_msg_lbl
+                  id: tt_message_lbl
                   x: 0
                   y: 26
                   width: 64
                   text_align: CENTER
                   long_mode: WRAP
-                  text: "No upcoming game"
-                  styles: ["tt_st_team_text"]
-              # Off-season clock, in the message's place
+                  text: ""
+                  styles: ["tt_st_message"]
               - label:
                   id: gd_clock_time_lbl
                   x: 0
@@ -813,7 +139,7 @@ lvgl:
                   long_mode: CLIP
                   hidden: true
                   text: ""
-                  styles: ["tt_st_score_text"]
+                  styles: ["tt_st_clock"]
               - label:
                   id: gd_clock_sub_lbl
                   x: 0
@@ -822,10 +148,18 @@ lvgl:
                   text_align: CENTER
                   hidden: true
                   text: ""
-                  styles: ["tt_st_status_text"]
+                  styles: ["tt_st_quiet"]
+              # Moves to whichever container shows
+              - label:
+                  id: tt_ticker_lbl
+                  x: 0
+                  y: 55
+                  width: 64
+                  text_align: CENTER
+                  long_mode: SCROLL_CIRCULAR
+                  text: ""
+                  styles: ["tt_st_quiet"]
 
       on_load:
         then:
           - script.execute: tt_apply_layout
-          # The leaderboard's one-panel columns for the sport on the board
-          - script.execute: gd_board

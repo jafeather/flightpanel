@@ -65,7 +65,7 @@ inline Card64 card64(CardKind k, const std::string &suffix, const std::string &i
   switch (k) {
     case CardKind::CONTROL:
     case CardKind::SET_UP:
-      add("APOLLO PULSE", kBrandLight, 2);
+      add("SETTINGS", kBrandLight, 2);
       c.rule_y = 9;
       add(k == CardKind::CONTROL ? "TO CONTROL IT," : "TO SET IT UP,", white, 13);
       add("SCAN OR OPEN", white, 20);
@@ -86,7 +86,7 @@ inline Card64 card64(CardKind k, const std::string &suffix, const std::string &i
         y = 6;
       }
       add("1 JOIN WI-FI", white, y);
-      add("APOLLO PULSE", kBrandLight, y + 6);
+      add("FLIGHT SETUP", kBrandLight, y + 6);
       add(suffix, kBrandLight, y + 12);
       add("2 SCAN OR OPEN", white, y + (k == CardKind::SETUP ? 20 : 18));
       add(ip, kBrandGreen, y + (k == CardKind::SETUP ? 26 : 24), kCardIpPct);

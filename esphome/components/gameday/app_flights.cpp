@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "connect_card.h"
 #include "landmarks.h"
 #include "sky.h"
 #include "timezones.h"
@@ -16,7 +17,8 @@ namespace flights {
 
 namespace {
 
-const char *const kHosts[] = {"flightradar24.com", "adsb.fi", "adsb.lol", "adsb.im", "adsbdb.com", nullptr};
+const char *const kHosts[] = {"flightradar24.com", "adsb.fi", "adsb.lol", "adsb.im", "adsbdb.com",
+                              "aviationweather.gov", "script.google.com", "script.googleusercontent.com", nullptr};
 
 uint32_t ms_of(int64_t now) { return (uint32_t) ((uint64_t) now * 1000u); }
 
@@ -250,6 +252,114 @@ espn::AppSet prefs_set(Prefs &p, const std::string &key, const std::string &valu
   return memcmp(&was, &p, sizeof(Prefs)) == 0 ? espn::AppSet::SAME : espn::AppSet::CHANGED;
 }
 
+void more_clean(MorePrefs &p) {
+  for (auto &t : p.tails) {
+    t[kTailMax] = '\0';
+    char ok[kTailMax + 1];
+    if (t[0] != '\0' && !clean_tail(t, ok))
+      t[0] = '\0';
+  }
+  if (p.card_s < kViewSecMin || p.card_s > kViewSecMax)
+    p.card_s = kViewSec;
+  if (p.list_s != 0 && (p.list_s < kViewSecMin || p.list_s > kViewSecMax))
+    p.list_s = kViewSec;
+  if (p.track_s < kViewSecMin || p.track_s > kViewSecMax)
+    p.track_s = kViewSec;
+  if (p.qr_s != 0 && (p.qr_s < kViewSecMin || p.qr_s > kViewSecMax))
+    p.qr_s = kViewSec;
+  if (p.wx_s != 0 && (p.wx_s < kViewSecMin || p.wx_s > kViewSecMax))
+    p.wx_s = 0;
+}
+
+espn::AppSet more_set(MorePrefs &p, const std::string &key, const std::string &value) {
+  const MorePrefs was = p;
+  if (key == "flytails") {
+    // The whole list; one bad tail keeps the old list
+    char next[kTails][kTailMax + 1]{};
+    size_t n = 0;
+    for (size_t at = 0; value != "none" && at < value.size();) {
+      const size_t end = std::min(value.find(',', at), value.size());
+      char t[kTailMax + 1]{};
+      if (!clean_tail(value.substr(at, end - at), t))
+        return espn::AppSet::REFUSED;
+      bool dup = false;
+      for (size_t i = 0; i < n; i++)
+        dup = dup || same_tail(next[i], t);
+      if (!dup) {
+        if (n >= kTails)
+          return espn::AppSet::REFUSED;
+        memcpy(next[n++], t, sizeof t);
+      }
+      at = end + 1;
+    }
+    memcpy(p.tails, next, sizeof next);
+  } else {
+    if (value.empty() || value.size() > 3)
+      return espn::AppSet::REFUSED;
+    int v = 0;
+    for (char c : value) {
+      if (c < '0' || c > '9')
+        return espn::AppSet::REFUSED;
+      v = v * 10 + (c - '0');
+    }
+    const bool off = v == 0 && (key == "flylistsec" || key == "flyqrsec" || key == "flywxsec");
+    if (!off && (v < kViewSecMin || v > kViewSecMax))
+      return espn::AppSet::REFUSED;
+    if (key == "flycardsec")
+      p.card_s = (uint8_t) v;
+    else if (key == "flylistsec")
+      p.list_s = (uint8_t) v;
+    else if (key == "flytracksec")
+      p.track_s = (uint8_t) v;
+    else if (key == "flyqrsec")
+      p.qr_s = (uint8_t) v;
+    else if (key == "flywxsec")
+      p.wx_s = (uint8_t) v;
+    else
+      return espn::AppSet::REFUSED;
+  }
+  return memcmp(&was, &p, sizeof(MorePrefs)) == 0 ? espn::AppSet::SAME : espn::AppSet::CHANGED;
+}
+
+espn::AppSet follow_set(FollowPrefs &p, const std::string &key, const std::string &value) {
+  const FollowPrefs was = p;
+  if (key == "flyfollow") {
+    FollowPerson next[kFollows];
+    if (!follow_people(value, next))
+      return espn::AppSet::REFUSED;
+    memcpy((void *) p.people, (const void *) next, sizeof next);
+  } else if (key == "flyfolspeed") {
+    static const char *const kKeys[] = {"auto", "mph", "kt", "kmh"};
+    size_t k = 0;
+    while (k < 4 && value != kKeys[k])
+      k++;
+    if (k == 4)
+      return espn::AppSet::REFUSED;
+    p.speed = (uint8_t) k;
+  } else {
+    if (value.empty() || value.size() > 3)
+      return espn::AppSet::REFUSED;
+    int v = 0;
+    for (char c : value) {
+      if (c < '0' || c > '9')
+        return espn::AppSet::REFUSED;
+      v = v * 10 + (c - '0');
+    }
+    if (key == "flyfolstart" && v <= 24)
+      p.start_h = (uint8_t) v;
+    else if (key == "flyfolkeep" && v <= 240)
+      p.keep_min = (uint8_t) v;
+    else if (key == "flyfolstay" && v <= 1)
+      p.stay = (uint8_t) v;
+    else if (key == "flyfolsec" && v >= kViewSecMin && v <= kViewSecMax)
+      p.view_s = (uint8_t) v;
+    else
+      return espn::AppSet::REFUSED;
+  }
+  return memcmp((const void *) &was, (const void *) &p, sizeof(FollowPrefs)) == 0 ? espn::AppSet::SAME
+                                                                                 : espn::AppSet::CHANGED;
+}
+
 void prefs_state(const Prefs &p, const Units &u, JsonObject out) {
   out["home"] = coord_text(p.lat_e4, p.lon_e4);
   out["place"] = (const char *) p.place;
@@ -328,16 +438,100 @@ void radar_map(const Nearby &n, uint8_t card, const Prefs &p, uint16_t wide, int
   }
 }
 
+espn::AppSet link_set(LinkPrefs &p, const std::string &key, const std::string &value) {
+  const LinkPrefs was = p;
+  if (key == "flylink") {
+    if (value.empty() || value == "none")
+      memset(p.id, 0, sizeof p.id);
+    else if (!clean_link(value, p.id))
+      return espn::AppSet::REFUSED;
+  } else if (key == "flylinkname") {
+    LinkPrefs next = p;
+    memset(next.name, 0, sizeof next.name);
+    memcpy(next.name, value.data(), std::min(value.size(), sizeof next.name - 1));
+    link_clean(next);
+    if (value != next.name)
+      return espn::AppSet::REFUSED;
+    p = next;
+  } else {
+    return espn::AppSet::REFUSED;
+  }
+  return memcmp((const void *) &was, (const void *) &p, sizeof(LinkPrefs)) == 0 ? espn::AppSet::SAME
+                                                                               : espn::AppSet::CHANGED;
+}
+
 // ---- The display ---------------------------------------------------------------
 
 const char *const *FlightsApp::hosts() const { return kHosts; }
 
 void FlightsApp::setup() {
-  set_json_allocator(espn::detail::json_allocator());
+  set_json_allocator(espn::json_allocator());
   prefs_clean(this->prefs_);
+  more_clean(this->more_);
+  follow_clean(this->follow_);
+  link_clean(this->link_);
+  this->now_ = this->follow_;
 }
 
 espn::AppSet FlightsApp::set(const std::string &key, const std::string &value) {
+  if (key == "flyfolsample") {
+    if (value != "0" && value != "1")
+      return espn::AppSet::REFUSED;
+    this->sample_ = value == "1";
+    this->sample_s_ = 0;
+    this->read_ = Read::NONE;
+    return espn::AppSet::CHANGED;
+  }
+  if (key.compare(0, 6, "flyfol") == 0) {
+    const espn::AppSet r = follow_set(this->follow_, key, value);
+    if (r != espn::AppSet::CHANGED)
+      return r;
+    this->merge_(this->last_req_s_);
+    this->view_ = 0;
+    this->screen_s_ = 0;
+    this->read_ = Read::NONE;
+    return r;
+  }
+  if (key == "flylinkread") {
+    if (value != "1" || this->link_.id[0] == '\0')
+      return espn::AppSet::REFUSED;
+    this->link_wait_.clear();
+    this->link_last_ms_ = 0;
+    this->read_ = Read::NONE;
+    return espn::AppSet::CHANGED;
+  }
+  if (key == "flylink" || key == "flylinkname") {
+    const espn::AppSet r = link_set(this->link_, key, value);
+    if (r != espn::AppSet::CHANGED)
+      return r;
+    // Another calendar, or none: its flights go
+    this->linked_ = LinkList();
+    this->link_wait_.clear();
+    this->link_last_ms_ = 0;
+    this->link_s_ = 0;
+    this->link_fails_ = 0;
+    this->merge_(this->last_req_s_);
+    this->view_ = 0;
+    this->screen_s_ = 0;
+    this->read_ = Read::NONE;
+    return r;
+  }
+  if (key == "flytails" || key == "flycardsec" || key == "flylistsec" || key == "flytracksec" ||
+      key == "flyqrsec" || key == "flywxsec") {
+    const espn::AppSet r = more_set(this->more_, key, value);
+    if (r != espn::AppSet::CHANGED)
+      return r;
+    if (key == "flytails") {
+      this->track_ = Tracked();
+      for (int64_t &s : this->track_s_)
+        s = 0;
+      this->track_last_ms_ = 0;
+    }
+    this->view_ = 0;
+    this->screen_s_ = 0;
+    this->read_ = Read::NONE;
+    return r;
+  }
   const Prefs was = this->prefs_;
   const espn::AppSet r = prefs_set(this->prefs_, key, value);
   if (r != espn::AppSet::CHANGED)
@@ -352,7 +546,11 @@ espn::AppSet FlightsApp::set(const std::string &key, const std::string &value) {
     this->fails_ = 0;
     this->card_hex_[0] = '\0';
     this->wide_ = this->shown_wide_ = this->empty_at_ = 0;
+    this->wx_ = AirportWx();
+    this->wx_last_ms_ = 0;
+    this->wx_reach_ = 1;
     this->widen_s_ = 0;
+    this->track_last_ms_ = 0;  // distances from the new home
     for (size_t i = 0; i < kSources; i++)
       this->feed_.read_once[i] = false;
     // A new receiver isn't held to the old one's waits.
@@ -363,8 +561,114 @@ espn::AppSet FlightsApp::set(const std::string &key, const std::string &value) {
   return r;
 }
 
+void FlightsApp::merge_(int64_t now) {
+  // The same flight keeps what was heard of it
+  const FollowPrefs was = this->now_;
+  FollowLive old[kFollows];
+  uint32_t old_ms[kFollows];
+  for (size_t i = 0; i < kFollows; i++) {
+    old[i] = this->live_[i];
+    old_ms[i] = this->live_ms_[i];
+    for (uint8_t k = 0; k < this->linked_.n; k++)
+      if (was.people[i].callsign[0] != '\0' && was.people[i].dep != 0 && same_leg(this->linked_.f[k].p, was.people[i]) &&
+          follow_over(was.people[i], old[i], this->follow_, now))
+        this->linked_.f[k].done = true;
+  }
+  this->now_ = this->follow_;
+  follow_merge(this->follow_, this->linked_, this->now_.people);
+  bool used[kFollows]{};
+  for (size_t i = 0; i < kFollows; i++) {
+    const FollowPerson &p = this->now_.people[i];
+    this->live_[i] = FollowLive();
+    this->live_ms_[i] = 0;
+    for (size_t k = 0; k < kFollows && p.callsign[0] != '\0'; k++) {
+      if (used[k] || !same_leg(was.people[k], p) || (was.people[k].dep == 0) != (p.dep == 0))
+        continue;
+      this->live_[i] = old[k];
+      this->live_ms_[i] = old_ms[k];
+      used[k] = true;
+      break;
+    }
+  }
+}
+
+bool FlightsApp::leg_waits_(size_t i, int64_t now) const {
+  const FollowPerson &p = this->now_.people[i];
+  for (size_t k = 0; k < kFollows; k++) {
+    const FollowPerson &q = this->now_.people[k];
+    if (k != i && q.dep != 0 && q.dep < p.dep && strcmp(p.callsign, q.callsign) == 0 && follow_landed(this->live_[k], now) == 0 &&
+        this->followed_(k, now) != FollowState::NONE)
+      return true;
+  }
+  return false;
+}
+
 void FlightsApp::state(JsonObject out, int64_t now) const {
   prefs_state(this->prefs_, this->units_(), out);
+  out["cardsec"] = (uint8_t) this->more_.card_s;
+  out["listsec"] = (uint8_t) this->more_.list_s;
+  out["tracksec"] = (uint8_t) this->more_.track_s;
+  out["qrsec"] = (uint8_t) this->more_.qr_s;
+  out["wxsec"] = (uint8_t) this->more_.wx_s;
+  JsonArray tails = out["tails"].to<JsonArray>();
+  for (size_t i = 0; i < kTails; i++) {
+    if (this->more_.tails[i][0] == '\0')
+      continue;
+    JsonObject t = tails.add<JsonObject>();
+    t["reg"] = (const char *) this->more_.tails[i];
+    t["live"] = this->tracked_live_(i, now);
+    if (this->track_s_[i] != 0 && now >= this->track_s_[i])
+      t["ago"] = (uint32_t) (now - this->track_s_[i]);
+  }
+  JsonObject fol = out["follow"].to<JsonObject>();
+  fol["start"] = (uint8_t) this->follow_.start_h;
+  fol["keep"] = (uint8_t) this->follow_.keep_min;
+  fol["stay"] = this->follow_.stay != 0;
+  fol["sec"] = (uint8_t) this->follow_.view_s;
+  static const char *const kSpeeds[] = {"auto", "mph", "kt", "kmh"};
+  fol["speed"] = kSpeeds[this->follow_.speed & 3];
+  fol["sample"] = this->sample_;
+  JsonArray people = fol["people"].to<JsonArray>();
+  for (size_t i = 0; i < kFollows; i++) {
+    const FollowPerson &p = this->follow_.people[i];
+    if (p.callsign[0] == '\0')
+      continue;
+    JsonObject o = people.add<JsonObject>();
+    o["name"] = (const char *) p.name;
+    o["flight"] = flight_number(p.callsign);
+    o["dep"] = (int64_t) p.dep;
+    o["arr"] = (int64_t) p.arr;
+    o["state"] = follow_key(this->followed_(i, now));
+  }
+  // Never the script's id: it opens the calendar's flights
+  JsonObject link = fol["link"].to<JsonObject>();
+  link["on"] = this->link_.id[0] != '\0';
+  link["name"] = (const char *) this->link_.name;
+  if (this->link_.id[0] != '\0') {
+    link["status"] = this->link_fails_ >= 2 || (this->link_fails_ > 0 && this->link_s_ == 0) ? "failing"
+                     : this->link_s_ == 0                                                     ? "waiting"
+                     : this->linked_.no_calendar                                              ? "no_calendar"
+                                                                                              : "ok";
+    if (this->link_s_ != 0 && now >= this->link_s_)
+      link["ago"] = (uint32_t) (now - this->link_s_);
+    link["unread"] = this->linked_.unread;
+    JsonArray list = link["flights"].to<JsonArray>();
+    for (uint8_t k = 0; k < this->linked_.n; k++) {
+      const Linked &f = this->linked_.f[k];
+      if (f.done)
+        continue;
+      JsonObject o = list.add<JsonObject>();
+      o["name"] = (const char *) f.p.name;
+      o["flight"] = flight_number(f.p.callsign);
+      o["dep"] = (int64_t) f.p.dep;
+      o["arr"] = (int64_t) f.p.arr;
+      FollowState st = FollowState::NONE;
+      for (size_t i = 0; i < kFollows; i++)
+        if (same_leg(this->now_.people[i], f.p))
+          st = this->followed_(i, now);
+      o["state"] = follow_key(st);
+    }
+  }
   const bool failing = this->fails_ >= kNoDataFails;
   const Home home = prefs_home(this->prefs_);
   if (!home.valid()) {
@@ -410,20 +714,201 @@ bool FlightsApp::home(int32_t &lat_e4, int32_t &lon_e4, std::string *place) cons
   return true;
 }
 
-espn::AppContent FlightsApp::content(int64_t now) const {
-  if (this->lit(now))
-    return espn::AppContent::READY;
-  return prefs_home(this->prefs_).valid() && !this->capped_() && this->fails_ < kNoDataFails ? espn::AppContent::UNREAD
-                                                                                              : espn::AppContent::NONE;
+bool FlightsApp::lit(int64_t now) const {
+  if (this->any_tracked_(now) || this->sample_)
+    return true;
+  for (size_t i = 0; i < kFollows; i++)
+    if (this->followed_(i, now) != FollowState::NONE)
+      return true;
+  return prefs_home(this->prefs_).valid() && this->got_s_ != 0 && now - this->got_s_ <= kOldS && this->near_.n > 0;
 }
 
-bool FlightsApp::lit(int64_t now) const {
-  return prefs_home(this->prefs_).valid() && this->got_s_ != 0 && now - this->got_s_ <= kOldS && this->near_.n > 0;
+bool FlightsApp::has_tails_() const {
+  for (const auto &t : this->more_.tails)
+    if (t[0] != '\0')
+      return true;
+  return false;
+}
+
+bool FlightsApp::any_tracked_(int64_t now) const {
+  for (size_t i = 0; i < kTails; i++)
+    if (this->tracked_live_(i, now))
+      return true;
+  return false;
+}
+
+int FlightsApp::flying_(int64_t now) const {
+  int n = 0;
+  for (size_t i = 0; i < kFollows; i++)
+    n += follow_flying(this->followed_(i, now));
+  return n;
+}
+
+RouteAsk FlightsApp::asks_(int64_t now) const {
+  Nearby all;
+  for (size_t i = 0; i < kFollows; i++)
+    if (this->live_[i].heard != 0 && this->live_[i].from.code[0] == '\0' && follow_flying(this->followed_(i, now)))
+      all.planes[all.n++] = this->live_[i].plane;
+  for (uint8_t i = 0; i < this->near_.n && all.n < kNear; i++)
+    all.planes[all.n++] = this->near_.planes[i];
+  return route_asks(all, this->routes_, (uint32_t) now);
+}
+
+std::string FlightsApp::early_ask_(int64_t now) const {
+  for (size_t i = 0; i < kFollows; i++) {
+    const FollowPerson &p = this->now_.people[i];
+    if (this->live_[i].from.code[0] != '\0' || this->followed_(i, now) != FollowState::BEFORE)
+      continue;
+    // A partner's route counts only against the calendar's
+    FollowCode codes[kFollowCodes];
+    const size_t n = p.from[0] != '\0' ? follow_codes(p, codes) : (follow_codes(p, codes), 1);
+    for (size_t k = 0; k < n; k++)
+      if (this->routes_.wants(codes[k].callsign, (uint32_t) now))
+        return codes[k].callsign;
+  }
+  return std::string();
+}
+
+bool FlightsApp::code_ok_(const FollowPerson &p, const FollowCode &c, int64_t now) const {
+  if (!c.shared)
+    return true;
+  const Route *r = this->routes_.find(c.callsign, (uint32_t) now);
+  return r != nullptr && route_fits(p, *r);
+}
+
+void FlightsApp::follow_routes_(int64_t now) {
+  for (size_t i = 0; i < kFollows; i++) {
+    const FollowPerson &p = this->now_.people[i];
+    if (p.callsign[0] == '\0')
+      continue;
+    FollowCode codes[kFollowCodes];
+    const size_t n = follow_codes(p, codes);
+    for (size_t k = 0; k < n; k++) {
+      // Heard: that callsign's. Not yet: its own, or one that fits
+      if (this->live_[i].flies[0] != '\0' ? strcmp(codes[k].callsign, this->live_[i].flies) != 0 : k > 0 && p.from[0] == '\0')
+        continue;
+      const Route *r = this->routes_.find(codes[k].callsign, (uint32_t) now);
+      if (r != nullptr)
+        follow_route(p, this->live_[i], *r);
+    }
+  }
+}
+
+bool FlightsApp::qr_ready_() const {
+  const std::string ip = espn::app_env().page_ip != nullptr ? espn::app_env().page_ip() : std::string();
+  if (ip == this->qr_ip_)
+    return this->qr_ok_;
+  this->qr_ip_ = ip;
+  using esphome::gameday::kCodeBufLen;
+  using esphome::gameday::kCodeSize;
+  uint8_t qr[kCodeBufLen], tmp[kCodeBufLen];
+  this->qr_ok_ = esphome::gameday::connect_qr(ip, qr, tmp);
+  if (!this->qr_ok_)
+    return false;
+  // A new address needs a new pointer: pictures are compared by it
+  this->qr_at_ ^= 1;
+  uint8_t *bits = this->qr_bits_[this->qr_at_];
+  memset(bits, 0, sizeof this->qr_bits_[0]);
+  for (int i = 0; i < kCodeSize * kCodeSize; i++)
+    if (qrcodegen_getModule(qr, i % kCodeSize, i / kCodeSize))
+      bits[i / 4] |= (uint8_t) (1u << (2 * (i % 4)));
+  return true;
+}
+
+void FlightsApp::qr_frame_(espn::AppFrame &out) const {
+  using esphome::gameday::kCodeQuiet;
+  using esphome::gameday::kCodeSize;
+  // Dark on light with its full margin, two LEDs a module
+  const int side = 2 * (kCodeSize + 2 * kCodeQuiet), at = (64 - side) / 2;
+  out.fills.push_back(espn::AppFill{(int16_t) at, (int16_t) at, (int16_t) side, (int16_t) side, 0xFFFFFF});
+  espn::AppArt a;
+  a.x = a.y = (int16_t) (at + 2 * kCodeQuiet);
+  a.w = a.h = (uint8_t) kCodeSize;
+  a.bits = this->qr_bits_[this->qr_at_];
+  a.scale = 2;
+  out.art.push_back(a);
+  auto line = [&out](int y, uint32_t color, const std::string &text) {
+    espn::AppText t;
+    t.x = 65;
+    t.y = (int16_t) y;
+    t.w = 62;
+    t.font = esphome::gameday::BoardFont::S8;
+    t.align = espn::AppAlign::CENTER;
+    t.color = color;
+    t.text = text;
+    out.texts.push_back(std::move(t));
+  };
+  line(8, kColValue, "Settings");
+  line(20, kColDim, "Scan or open");
+  // 12 characters fit: a longer address breaks at its middle dot
+  const std::string &ip = this->qr_ip_;
+  if (ip.size() <= 12) {
+    line(34, kColDist, ip);
+    line(48, kColDim, "same Wi-Fi");
+  } else {
+    const size_t dot = ip.find('.', ip.find('.') + 1) + 1;
+    line(32, kColDist, ip.substr(0, dot));
+    line(40, kColDist, ip.substr(dot));
+    line(52, kColDim, "same Wi-Fi");
+  }
+}
+
+int FlightsApp::view_at_(int64_t now, bool card, bool list, bool qr, bool follow, bool wx) const {
+  const int code = 2 + (int) kTails, who = code + 1, all = who + (int) kFollows, sky = all + 1,
+            count = sky + 1;
+  const int flying = follow ? this->flying_(now) : 0;
+  // Followed in the air: the nearby planes wait
+  const bool only = flying > 0 && this->follow_.stay != 0;
+  bool shown = false;
+  for (size_t i = 0; follow && i < kFollows; i++)
+    shown = shown || this->followed_(i, now) != FollowState::NONE;
+  // Its note only when no followed plane shows instead
+  const bool first = card || (!this->any_tracked_(now) && !shown && !(wx && this->none_near_(now)));
+  auto has = [&](int v) {
+    if (v == sky)
+      return wx && !only;
+    if (v == all)
+      return flying >= 2;
+    if (v >= who)
+      return follow && this->followed_((size_t) (v - who), now) != FollowState::NONE;
+    if (only)
+      return false;
+    if (v < 2)
+      return v == 0 ? first : list;
+    if (v == code)
+      return qr;
+    // The nearest plane has the card already
+    return this->tracked_live_((size_t) (v - 2), now) &&
+           !(card && strcmp(this->track_.planes[v - 2].hex, this->card_hex_) == 0);
+  };
+  auto secs = [&](int v) {
+    return (int64_t) (v == sky ? (this->more_.wx_s != 0 ? this->more_.wx_s : this->more_.card_s) : v >= who ? this->follow_.view_s : v == 0 ? this->more_.card_s : v == 1 ? this->more_.list_s : v == code ? this->more_.qr_s
+                                                                                            : this->more_.track_s);
+  };
+  // The first planes after a note show right away
+  if (card && !this->had_card_) {
+    this->view_ = 0;
+    this->screen_s_ = 0;
+  }
+  this->had_card_ = card;
+  const bool fresh = this->screen_s_ == 0 || now < this->screen_s_;
+  if (fresh)
+    this->screen_s_ = now;
+  if (!has(this->view_) || (!fresh && now - this->screen_s_ >= secs(this->view_))) {
+    int next = this->view_;
+    do
+      next = (next + 1) % count;
+    while (!has(next) && next != this->view_);
+    this->view_ = has(next) ? next : 0;
+    this->screen_s_ = now;
+  }
+  this->next_ms_ = (uint32_t) (secs(this->view_) - (now - this->screen_s_)) * 1000;
+  return this->view_;
 }
 
 void FlightsApp::shown(bool on) {
   if (on) {
-    this->list_ = false;
+    this->view_ = 0;
     this->screen_s_ = 0;
   }
 }
@@ -439,9 +924,92 @@ uint32_t FlightsApp::rnd_() {
 FlightsApp::Next FlightsApp::next_(int64_t now) const {
   Next n;
   const Home home = prefs_home(this->prefs_);
-  if (!home.valid())
-    return n;
   const uint32_t now_ms = ms_of(now);
+  // The tails need no home
+  Next t;
+  if (this->has_tails_()) {
+    t.read = Read::TRACKED;
+    t.source = feed_out(this->feed_, Source::ADSBFI, now_ms) ? Source::ADSBLOL : Source::ADSBFI;
+    const size_t k = (size_t) t.source;
+    auto rest = [now_ms](uint32_t last, uint32_t gap) { return now_ms - last >= gap ? 0u : gap - (now_ms - last); };
+    t.in_ms = this->feed_.wait[k].left(now_ms);
+    if (this->track_last_ms_ != 0)
+      t.in_ms = std::max(t.in_ms, rest(this->track_last_ms_, kTrackPollMs));
+    if (this->feed_.read_once[k])
+      t.in_ms = std::max(t.in_ms, rest(this->feed_.last_ms[k], t.source == Source::ADSBLOL ? kLolMinMs : kFiSpacingMs));
+  }
+  // Each followed flight in turn
+  for (size_t i = 0; i < kFollows; i++) {
+    const uint32_t gap = follow_gap_s(this->now_.people[i], this->live_[i], now) * 1000;
+    if (gap == 0 || this->leg_waits_(i, now))
+      continue;
+    Next f;
+    f.read = Read::FOLLOWED;
+    f.who = (uint8_t) i;
+    f.source = feed_out(this->feed_, Source::ADSBFI, now_ms) ? Source::ADSBLOL : Source::ADSBFI;
+    const size_t k = (size_t) f.source;
+    auto rest = [now_ms](uint32_t last, uint32_t wait) {
+      return last == 0 || now_ms - last >= wait ? 0u : wait - (now_ms - last);
+    };
+    f.in_ms = std::max(this->feed_.wait[k].left(now_ms), rest(this->live_ms_[i], gap));
+    f.in_ms = std::max(f.in_ms, std::max(rest(this->follow_last_ms_, kFiSpacingMs), rest(this->track_last_ms_, kFiSpacingMs)));
+    if (this->feed_.read_once[k])
+      f.in_ms = std::max(f.in_ms, rest(this->feed_.last_ms[k], f.source == Source::ADSBLOL ? kLolMinMs : kFiSpacingMs));
+    if (f.in_ms < n.in_ms)
+      n = f;
+  }
+  // The tails yield to a followed flight read just now
+  if (t.read != Read::NONE && this->follow_last_ms_ != 0 && now_ms - this->follow_last_ms_ < kFiSpacingMs)
+    t.in_ms = std::max(t.in_ms, kFiSpacingMs - (now_ms - this->follow_last_ms_));
+  if (t.in_ms < n.in_ms)
+    n = t;
+  if (home.valid())
+    this->near_next_(now_ms, home, n);
+  if (n.in_ms == 0)
+    return n;
+  auto after = [now_ms](const espn::HostWait &w, uint32_t last, uint32_t gap) {
+    const uint32_t since = now_ms - last, due = last == 0 || since >= gap ? 0 : gap - since;
+    return std::max(due, w.left(now_ms));
+  };
+  if (home.valid() && this->weather_on_(now)) {
+    const uint32_t due = after(this->wx_wait_, this->wx_last_ms_, kWxGapMs);
+    if (due < n.in_ms) {
+      n.read = Read::WEATHER;
+      n.in_ms = due;
+    }
+    if (due == 0)
+      return n;
+  }
+  if (this->link_.id[0] != '\0') {
+    const uint32_t due = after(this->link_wait_, this->link_last_ms_, kLinkGapMs);
+    if (due < n.in_ms) {
+      n.read = Read::LINK;
+      n.in_ms = due;
+    }
+    if (due == 0)
+      return n;
+  }
+  // Routes for planes whose source has none.
+  const RouteAsk ask = this->asks_(now);
+  if (ask.n > 0 && !this->im_wait_.waiting(now_ms)) {
+    const uint32_t due = after(this->im_wait_, this->im_last_ms_, kRoutesetGapMs);
+    if (due < n.in_ms) {
+      n.read = Read::ROUTESET;
+      n.in_ms = due;
+    }
+  } else if (ask.n > 0 || !this->early_ask_(now).empty()) {
+    const uint32_t due = after(this->db_wait_, this->db_last_ms_, kAdsbdbGapMs);
+    if (due < n.in_ms) {
+      n.read = Read::ADSBDB;
+      n.in_ms = due;
+    }
+  }
+  return n;
+}
+
+// The planes near home, when due sooner than n.
+void FlightsApp::near_next_(uint32_t now_ms, const Home &home, Next &best) const {
+  Next n;
   const FeedPick pick = feed_pick(this->feed_, this->prefs_.receiver[0] != '\0', now_ms, !box_wraps(home));
   n.read = Read::POSITIONS;
   n.source = pick.source;
@@ -451,28 +1019,12 @@ FlightsApp::Next FlightsApp::next_(int64_t now) const {
     const uint32_t since = now_ms - this->feed_.last_ms[(size_t) pick.source];
     n.in_ms = std::max(n.in_ms, since >= kCapPollMs ? 0 : kCapPollMs - since);
   }
-  if (this->got_s_ == 0 || n.in_ms == 0)
-    return n;
-  auto after = [now_ms](const espn::HostWait &w, uint32_t last, uint32_t gap) {
-    const uint32_t since = now_ms - last, due = last == 0 || since >= gap ? 0 : gap - since;
-    return std::max(due, w.left(now_ms));
-  };
-  // Routes for planes whose source has none.
-  const RouteAsk ask = route_asks(this->near_, this->routes_, (uint32_t) now);
-  if (ask.n > 0 && !this->im_wait_.waiting(now_ms)) {
-    const uint32_t t = after(this->im_wait_, this->im_last_ms_, kRoutesetGapMs);
-    if (t < n.in_ms) {
-      n.read = Read::ROUTESET;
-      n.in_ms = t;
-    }
-  } else if (ask.n > 0) {
-    const uint32_t t = after(this->db_wait_, this->db_last_ms_, kAdsbdbGapMs);
-    if (t < n.in_ms) {
-      n.read = Read::ADSBDB;
-      n.in_ms = t;
-    }
-  }
-  return n;
+  if (n.source == Source::ADSBFI && this->track_last_ms_ != 0 && now_ms - this->track_last_ms_ < kFiSpacingMs)
+    n.in_ms = std::max(n.in_ms, kFiSpacingMs - (now_ms - this->track_last_ms_));
+  if (n.source == Source::ADSBFI && this->follow_last_ms_ != 0 && now_ms - this->follow_last_ms_ < kFiSpacingMs)
+    n.in_ms = std::max(n.in_ms, kFiSpacingMs - (now_ms - this->follow_last_ms_));
+  if (n.in_ms <= best.in_ms)
+    best = n;
 }
 
 uint32_t FlightsApp::poll_ms(int64_t now) const {
@@ -486,8 +1038,19 @@ uint32_t FlightsApp::poll_ms(int64_t now) const {
   return since + std::min<uint32_t>(n.in_ms, 24u * 3600 * 1000);
 }
 
+void FlightsApp::link_failed_(bool refused, uint32_t now_ms) {
+  this->link_wait_.fail(refused, this->retry_ms_, this->rnd_(), now_ms);
+  this->link_last_ms_ = 0;
+  if (this->link_fails_ < 255)
+    this->link_fails_++;
+}
+
 void FlightsApp::lost_(uint32_t now_ms) {
   switch (this->read_) {
+    case Read::TRACKED:
+    case Read::FOLLOWED:
+      feed_done(this->feed_, this->read_src_, -1, false, 0, this->rnd_(), now_ms);
+      break;
     case Read::POSITIONS:
       feed_done(this->feed_, this->read_src_, -1, false, 0, this->rnd_(), now_ms);
       if (this->fails_ < 255)
@@ -496,6 +1059,13 @@ void FlightsApp::lost_(uint32_t now_ms) {
     case Read::ROUTESET:
       this->im_wait_.fail(false, 0, this->rnd_(), now_ms);
       break;
+    case Read::WEATHER:
+      this->wx_wait_.fail(false, 0, this->rnd_(), now_ms);
+      this->wx_last_ms_ = 0;
+      break;
+    case Read::LINK:
+      this->link_failed_(false, now_ms);
+      break;
     case Read::ADSBDB:
       this->db_wait_.fail(false, 0, this->rnd_(), now_ms);
       break;
@@ -503,6 +1073,19 @@ void FlightsApp::lost_(uint32_t now_ms) {
       break;
   }
   this->read_ = Read::NONE;
+}
+
+// The callsign to look for: the one heard, else each in turn.
+void FlightsApp::pick_code_(size_t who, int64_t now) {
+  const FollowPerson &p = this->now_.people[who];
+  FollowLive &l = this->live_[who];
+  FollowCode codes[kFollowCodes];
+  const size_t n = follow_codes(p, codes);
+  size_t k = l.tries % n;
+  while (!this->code_ok_(p, codes[k], now))
+    k = (k + 1) % n;
+  l.tries = (uint8_t) k;
+  memcpy(this->read_flight_, l.flies[0] != '\0' ? l.flies : codes[k].callsign, sizeof this->read_flight_);
 }
 
 bool FlightsApp::request(int64_t now, espn::AppRequest &out) {
@@ -523,6 +1106,23 @@ bool FlightsApp::request(int64_t now, espn::AppRequest &out) {
   // The free services ask who's calling
   auto named = [&out]() { espn::app_header(out, "User-Agent", caller_agent(espn::app_env().version)); };
   switch (n.read) {
+    case Read::FOLLOWED:
+      this->read_who_ = n.who;
+      this->pick_code_(n.who, now);
+      out.url = follow_url(n.source, this->read_flight_);
+      named();
+      this->follow_last_ms_ = this->live_ms_[n.who] = now_ms != 0 ? now_ms : 1;
+      if (n.source == Source::ADSBLOL)
+        feed_started(this->feed_, n.source, now_ms);
+      break;
+    case Read::TRACKED:
+      memcpy(this->read_tails_, this->more_.tails, sizeof this->read_tails_);
+      out.url = tails_url(n.source, this->read_tails_);
+      named();
+      this->track_last_ms_ = now_ms != 0 ? now_ms : 1;
+      if (n.source == Source::ADSBLOL)
+        feed_started(this->feed_, n.source, now_ms);
+      break;
     case Read::POSITIONS:
       switch (n.source) {
         case Source::LOCAL:
@@ -542,8 +1142,18 @@ bool FlightsApp::request(int64_t now, espn::AppRequest &out) {
       }
       feed_started(this->feed_, n.source, now_ms);
       break;
+    case Read::WEATHER:
+      out.url = wx_url(this->read_home_, this->wx_reach_);
+      named();
+      this->wx_last_ms_ = now_ms == 0 ? 1 : now_ms;
+      break;
+    case Read::LINK:
+      memcpy(this->read_name_, this->link_.name, sizeof this->read_name_);
+      out.url = link_url(this->link_);
+      this->link_last_ms_ = now_ms | 1;
+      break;
     case Read::ROUTESET:
-      this->ask_ = route_asks(this->near_, this->routes_, (uint32_t) now);
+      this->ask_ = this->asks_(now);
       out.url = kRoutesetUrl;
       out.body = routeset_body(this->ask_);
       espn::app_header(out, "Content-Type", "application/json");
@@ -552,8 +1162,9 @@ bool FlightsApp::request(int64_t now, espn::AppRequest &out) {
       this->pending_routes_ = this->routes_;
       break;
     default: {
-      const RouteAsk ask = route_asks(this->near_, this->routes_, (uint32_t) now);
-      memcpy(this->db_callsign_, ask.callsign[0], sizeof(this->db_callsign_));
+      const RouteAsk ask = this->asks_(now);
+      const std::string early = ask.n == 0 ? this->early_ask_(now) : std::string();
+      copy_field(this->db_callsign_, sizeof(this->db_callsign_), early.empty() ? std::string(ask.callsign[0]) : early);
       out.url = adsbdb_url(this->db_callsign_);
       named();
       this->db_last_ms_ = now_ms | 1;
@@ -575,6 +1186,14 @@ bool FlightsApp::parse(espn::AppStream &in, int64_t now) {
       if (this->read_src_ == Source::FR24)
         return parse_fr24_from(in, this->read_home_, now, this->pending_);
       return parse_aircraft_from(in, this->read_home_, this->pending_);
+    case Read::TRACKED:
+      return parse_tracked_from(in, this->read_home_, this->read_tails_, this->pending_track_);
+    case Read::FOLLOWED:
+      return parse_followed_from(in, this->read_home_, this->read_flight_, this->pending_plane_, this->pending_found_);
+    case Read::WEATHER:
+      return parse_wx_from(in, this->read_home_, now, this->pending_wx_, this->pending_wx_found_);
+    case Read::LINK:
+      return parse_link_from(in, this->read_name_, this->pending_link_);
     case Read::ROUTESET:
       return parse_routeset_from(in, this->ask_, this->pending_routes_, (uint32_t) now);
     case Read::ADSBDB:
@@ -588,6 +1207,30 @@ void FlightsApp::apply(bool ok, int64_t now) {
   const uint32_t now_ms = ms_of(now);
   const bool refused = espn::is_throttle_status(this->status_);
   switch (this->read_) {
+    case Read::FOLLOWED: {
+      const bool heard = ok || this->status_ == 404;
+      feed_done(this->feed_, this->read_src_, heard ? 200 : this->status_, heard, this->retry_ms_, this->rnd_(), now_ms);
+      const FollowPerson &p = this->now_.people[this->read_who_];
+      FollowLive &l = this->live_[this->read_who_];
+      if (ok && this->pending_found_) {
+        follow_heard(p, l, this->pending_plane_, now);
+        memcpy(l.flies, this->read_flight_, sizeof l.flies);
+      } else if (heard && l.flies[0] == '\0') {
+        l.tries++;
+      }
+      break;
+    }
+    case Read::TRACKED:
+      // A 404 is none of them flying
+      feed_done(this->feed_, this->read_src_, ok || this->status_ == 404 ? 200 : this->status_, ok || this->status_ == 404,
+                this->retry_ms_, this->rnd_(), now_ms);
+      for (size_t i = 0; ok && i < kTails; i++) {
+        if (!this->pending_track_.found[i])
+          continue;
+        this->track_.planes[i] = this->pending_track_.planes[i];
+        this->track_s_[i] = now;
+      }
+      break;
     case Read::POSITIONS:
       feed_done(this->feed_, this->read_src_, ok ? 200 : this->status_, ok, this->retry_ms_, this->rnd_(), now_ms);
       if (ok) {
@@ -602,6 +1245,35 @@ void FlightsApp::apply(bool ok, int64_t now) {
       } else if (this->fails_ < 255) {
         this->fails_++;
       }
+      break;
+    case Read::WEATHER:
+      // A 204 is an empty box
+      if (!ok && this->status_ != 204) {
+        this->wx_wait_.fail(refused, this->retry_ms_, this->rnd_(), now_ms);
+        this->wx_last_ms_ = 0;
+        break;
+      }
+      this->wx_wait_.clear();
+      if (ok && this->pending_wx_found_) {
+        this->wx_ = this->pending_wx_;
+      } else if (this->wx_reach_ < kWxReachMax) {
+        this->wx_reach_++;
+        this->wx_last_ms_ = 0;
+      }
+      break;
+    case Read::LINK:
+      if (!ok) {
+        this->link_failed_(refused, now_ms);
+        break;
+      }
+      this->link_wait_.clear();
+      this->link_fails_ = 0;
+      this->link_s_ = now;
+      for (uint8_t k = 0; k < this->pending_link_.n; k++)
+        for (uint8_t i = 0; i < this->linked_.n; i++)
+          if (this->linked_.f[i].done && same_leg(this->linked_.f[i].p, this->pending_link_.f[k].p))
+            this->pending_link_.f[k].done = true;
+      this->linked_ = this->pending_link_;
       break;
     case Read::ROUTESET:
       if (ok) {
@@ -625,6 +1297,9 @@ void FlightsApp::apply(bool ok, int64_t now) {
     default:
       break;
   }
+  if (this->linked_.n > 0 || this->read_ == Read::LINK)
+    this->merge_(now);
+  this->follow_routes_(now);
   this->read_ = Read::NONE;
 }
 
@@ -681,8 +1356,45 @@ void FlightsApp::widen_(int64_t now) {
 
 void FlightsApp::frame(int w, int h, int64_t now, espn::AppFrame &out) const {
   this->frame_(w, h, now, out);
-  if (out.sky.w > 0)
-    espn::sky_fill(out.sky, this->card_hex_, this->prefs_.lat_e4, this->prefs_.lon_e4, now);
+  if (out.sky.w == 0)
+    return;
+  const int who = this->view_ - (3 + (int) kTails);
+  if (!this->sample_ && who >= 0 && who < (int) kFollows) {
+    // The sky where it is, else over where it starts
+    const FollowLive &l = this->live_[who];
+    const float lat = std::isfinite(l.plane.lat) ? l.plane.lat : l.from.lat,
+                lon = std::isfinite(l.plane.lat) ? l.plane.lon : l.from.lon;
+    const bool at = std::isfinite(lat) && std::isfinite(lon);
+    espn::sky_fill(out.sky, l.plane.hex, at ? (int32_t) lroundf(lat * 10000) : this->prefs_.lat_e4,
+                   at ? (int32_t) lroundf(lon * 10000) : this->prefs_.lon_e4, now);
+    return;
+  }
+  if (!this->sample_ && this->view_ >= 2 && this->view_ < 2 + (int) kTails) {
+    // The sky where that plane is
+    const Plane &p = this->track_.planes[this->view_ - 2];
+    espn::sky_fill(out.sky, p.hex, (int32_t) lroundf(p.lat * 10000), (int32_t) lroundf(p.lon * 10000), now);
+    return;
+  }
+  espn::sky_fill(out.sky, this->card_hex_, this->prefs_.lat_e4, this->prefs_.lon_e4, now);
+}
+
+void FlightsApp::put_follow_(const FollowFrame &ff, espn::AppFrame &out) const {
+  put_text(out, ff.f);
+  if (ff.bar_w > 0) {
+    out.fills.push_back(espn::AppFill{ff.bar_x, (int16_t) kFollowBarY, ff.bar_w, 1, kColBar});
+    if (ff.bar_on > 0)
+      out.fills.push_back(espn::AppFill{(int16_t) (ff.bar_x + (ff.bar_left ? ff.bar_w - ff.bar_on : 0)),
+                                        (int16_t) kFollowBarY, ff.bar_on, 1, ff.bar_color});
+  }
+  if (ff.arrow >= 0) {
+    espn::AppArt a;
+    a.x = kArrowX;
+    a.y = kArrowY;
+    a.w = a.h = kArrowPx;
+    a.bits = follow_arrow(ff.arrow);
+    a.ink[0] = ff.arrow_color;
+    out.art.push_back(a);
+  }
 }
 
 void FlightsApp::frame_(int w, int h, int64_t now, espn::AppFrame &out) const {
@@ -690,7 +1402,55 @@ void FlightsApp::frame_(int w, int h, int64_t now, espn::AppFrame &out) const {
   o.w = w;
   o.h = h;
   o.units = this->units_();
+  // 128x64 has no scrolling row: the card and list use it
+  o.detail = w == 128 && h == 64;
+  o.ticker = !o.detail;
+  if (this->sample_ && o.detail) {
+    if (this->sample_s_ == 0 || now < this->sample_s_)
+      this->sample_s_ = now;
+    if (now - this->sample_s_ >= kSampleS * kFollowSamples * kSampleRounds)
+      this->sample_ = false;
+  }
+  if (this->sample_ && o.detail) {
+    const int step = (int) ((now - this->sample_s_) / kSampleS) % kFollowSamples;
+    this->next_ms_ = (uint32_t) (kSampleS - (now - this->sample_s_) % kSampleS) * 1000;
+    this->put_follow_(follow_sample(step, follow_units(this->follow_, o.units), now), out);
+    return;
+  }
   const Home home = prefs_home(this->prefs_);
+  const bool radar = radar_room(w, h);
+  const bool card = home.valid() && this->got_s_ != 0 && now - this->got_s_ <= kOldS && this->near_.n > 0;
+  // Card and list take turns, or radar and list; then the tracked
+  const int view = this->view_at_(now, card, card && this->more_.list_s != 0 && (w < 192 || radar),
+                                  o.detail && this->more_.qr_s != 0 && this->qr_ready_(), o.detail,
+                                  o.detail && home.valid() && this->weather_on_(now) && this->wx_.ok(now));
+  if (view == 4 + (int) kTails + (int) kFollows) {
+    put_text(out, wx_frame(this->wx_, this->units_(), this->none_near_(now)));
+    return;
+  }
+  const int who = view - (3 + (int) kTails);
+  if (who >= 0) {
+    const Units u = follow_units(this->follow_, o.units);
+    if (who == (int) kFollows)
+      put_text(out, follow_list(this->now_, this->live_, u, now));
+    else
+      this->put_follow_(follow_card(this->now_.people[who], this->live_[who], this->followed_((size_t) who, now), u, now),
+                        out);
+    return;
+  }
+  if (view == 2 + (int) kTails) {
+    this->qr_frame_(out);
+    return;
+  }
+  if (view >= 2) {
+    Nearby one;
+    one.planes[0] = this->track_.planes[view - 2];
+    one.tier = one.planes[0].tier;
+    one.n = 1;
+    o.tracked = true;
+    put_text(out, flight_frame(one, &this->routes_, o, (uint32_t) now));
+    return;
+  }
   if (!home.valid()) {
     put_text(out, note_frame(Note::NO_HOME, o, home.radius_nm));
     return;
@@ -710,18 +1470,9 @@ void FlightsApp::frame_(int w, int h, int64_t now, espn::AppFrame &out) const {
     o.wide_nm = to_nm(this->shown_wide_, unit);
     o.own_nm = home.radius_nm;
   }
-  // Card and list take turns, or radar and list
-  const bool radar = radar_room(w, h);
-  if (w < 192 || radar) {
-    if (this->screen_s_ == 0 || now < this->screen_s_) {
-      this->screen_s_ = now;
-    } else if (now - this->screen_s_ >= (int64_t) (kScreenMs / 1000) - 1) {
-      this->list_ = !this->list_;
-      this->screen_s_ = now;
-    }
-  }
+  const bool list = view == 1;
   o.card = this->card_ < this->near_.n ? this->card_ : 0;
-  o.list = w < 192 && !radar && this->list_;
+  o.list = w < 192 && !radar && list;
   if (!radar) {
     put_text(out, flight_frame(this->near_, &this->routes_, o, (uint32_t) now));
     return;
@@ -733,7 +1484,7 @@ void FlightsApp::frame_(int w, int h, int64_t now, espn::AppFrame &out) const {
   Frame fr = flight_frame(this->near_, &this->routes_, o, (uint32_t) now);
   const int hx = h == 64 ? 128 : 0, hy = h == 64 ? 0 : 64;
   // The card's plane alone: the radar stays
-  if (this->list_ && this->near_.n > 1)
+  if (list && this->near_.n > 1)
     radar_list(fr, this->near_, o.card, o, hx, hy, kRadarH);
   else
     radar_map(this->near_, o.card, this->prefs_, this->shown_wide_, hx, hy, out.map);

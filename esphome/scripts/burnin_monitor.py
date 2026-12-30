@@ -13,6 +13,8 @@ Ctrl+C, it prints one line per panel: PASS, or FAIL and why.
     python scripts/burnin_monitor.py --hours 48 gameday-2f6a70.local
     python scripts/burnin_monitor.py --selftest
 
+A panel with a password needs it in PANEL_PASSWORD.
+
 A panel fails if it restarted, missed more than 2% of readings, or its free
 internal heap went below --min-heap KiB (40 by default).
 """
@@ -25,7 +27,10 @@ import json
 import socket
 import sys
 import time
+import urllib.error
 from pathlib import Path
+
+from panel_http import panel_open
 
 FIELDS = ["time", "host", "ok", "uptime_s", "rebooted", "heap_internal_kib", "heap_psram_kib",
           "rssi_dbm", "version", "misses", "stale_s", "error"]
@@ -73,12 +78,7 @@ def parse_events(lines, wanted):
 
 
 def stream_lines(host, timeout):
-    conn = http.client.HTTPConnection(host, 80, timeout=timeout)
-    try:
-        conn.request("GET", "/events", headers={"Accept": "text/event-stream"})
-        resp = conn.getresponse()
-        if resp.status != 200:
-            raise OSError(f"/events answered {resp.status}")
+    with panel_open(host, "/events", timeout) as resp:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -90,20 +90,15 @@ def stream_lines(host, timeout):
             if not line:
                 return
             yield line.decode("utf-8", "replace")
-    finally:
-        conn.close()
 
 
 def get_json(host, path, timeout):
     """The JSON at path, or None when the panel answers anything but 200."""
-    conn = http.client.HTTPConnection(host, 80, timeout=timeout)
     try:
-        conn.request("GET", path)
-        resp = conn.getresponse()
-        body = resp.read()
-        return json.loads(body) if resp.status == 200 else None
-    finally:
-        conn.close()
+        with panel_open(host, path, timeout) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError:
+        return None
 
 
 def parse_heap(doc):
@@ -128,17 +123,11 @@ def read_panel(host, timeout=6):
     heap = get_json(host, "/gameday/heap", timeout)  # None on firmware from before the route
     if heap is not None:
         reading.update(parse_heap(heap))
-    conn = http.client.HTTPConnection(host, 80, timeout=timeout)
-    try:
-        conn.request("GET", "/gameday/state")
-        resp = conn.getresponse()
-        if resp.status == 200:
-            state = json.loads(resp.read())
-            reading["misses"] = state.get("misses")
-            reading["stale_s"] = state.get("stale_s")
-            reading.setdefault("version", state.get("version"))
-    finally:
-        conn.close()
+    state = get_json(host, "/gameday/state", timeout)
+    if state is not None:
+        reading["misses"] = state.get("misses")
+        reading["stale_s"] = state.get("stale_s")
+        reading.setdefault("version", state.get("version"))
     return reading
 
 
@@ -214,25 +203,18 @@ def selftest():
                 return self.lines.pop(0)
             raise socket.timeout("timed out")
 
-    class QuietConnection:
-        def __init__(self, *a, **k):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
             pass
 
-        def request(self, *a, **k):
-            pass
-
-        def getresponse(self):
-            return QuietResponse()
-
-        def close(self):
-            pass
-
-    real_connection = http.client.HTTPConnection
-    http.client.HTTPConnection = QuietConnection
+    global panel_open
+    real_open, panel_open = panel_open, lambda *a, **k: QuietResponse()
     try:
         assert parse_events(stream_lines("panel", 5), {"uptime_s", "rssi_dbm"}) == {"uptime_s": 5}
     finally:
-        http.client.HTTPConnection = real_connection
+        panel_open = real_open
 
     assert not restarted(None, 5, 100.0)
     assert not restarted((0.0, 1000), 1060, 60.0)

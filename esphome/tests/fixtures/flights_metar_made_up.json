@@ -1,0 +1,23 @@
+[
+ {
+  "icaoId": "KJFK",
+  "obsTime": 1699999000,
+  "temp": 12.2,
+  "wdir": "VRB",
+  "wspd": 5,
+  "wgst": 18,
+  "visib": "10+",
+  "wxString": "-RA BR",
+  "cover": "BKN",
+  "lat": 40.64,
+  "lon": -73.76,
+  "name": "New York/JF Kennedy Intl, NY, US",
+  "fltCat": "MVFR",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 2100
+   }
+  ]
+ }
+]

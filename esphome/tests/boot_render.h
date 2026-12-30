@@ -7,7 +7,7 @@
 
 #include "boot_brand.h"
 #include "connect_card.h"
-#include "field_render.h"
+#include "text_render.h"
 
 namespace espn {
 
@@ -20,7 +20,7 @@ struct BootShot {
   // boot_view's card and the address its code opens
   int card{-1};
   std::string ip;
-  std::string app{"gameday-2f6a70"};
+  std::string app{"flightpanel-2f6a70"};
   uint32_t since_ms{1}, now_ms{1};
 };
 
@@ -57,7 +57,7 @@ inline Canvas boot_render(const BootShot &s, const ReviewFonts &fonts) {
     p.px = buf.data();
     p.w = p.h = p.stride = kDogSize;
     p.clip = PxBox{0, 0, kDogSize, kDogSize};
-    paint_apollo(p);
+    paint_boot_plane(p);
     for (int y = 0; y < kDogSize; y++)
       for (int x = 0; x < kDogSize; x++)
         cv.put(b.dog.x + x, b.dog.y + y, buf[(size_t) y * kDogSize + x]);
@@ -81,11 +81,11 @@ inline Canvas boot_render(const BootShot &s, const ReviewFonts &fonts) {
     const int ty = b.y0 + boot_title_y(b.mode, tall);
     if (boot_title_split(b.mode, tall)) {
       const BoardFont f = b.mode == BootWords::BESIDE ? BoardFont::S16 : BoardFont::S12;
-      text(b.x0, ty, b.cw, f, kBrandLight, "APOLLO");
-      text(b.x0, ty + font_rows(f), b.cw, f, kBrandLight, "PULSE");
+      text(b.x0, ty, b.cw, f, kBrandLight, "");
+      text(b.x0, ty + font_rows(f), b.cw, f, kBrandLight, "");
     } else {
       text(b.x0, ty, b.cw, b.mode == BootWords::WIDE ? BoardFont::S16 : BoardFont::S8, kBrandLight,
-           "APOLLO PULSE");
+           "");
     }
     for (int i = 0; i < 4; i++) {
       const int y = boot_line_y(b.mode, i, tall);

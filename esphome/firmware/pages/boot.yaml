@@ -18,7 +18,7 @@
 # Wider panels put the code beside the words.
 # Each size's layout: components/gameday/boot_brand.h
 #
-#   setup       1 Join Wi-Fi / Apollo Pulse 2f6a70
+#   setup       1 Join Wi-Fi / Flight Setup 2f6a70
 #               2 Open 192.168.4.1 / or scan the code
 #               SETUP / Starting / hotspot before the hotspot
 #               After Reset Wi-Fi: unplug turn (boot_qr_cycle)
@@ -36,7 +36,7 @@
 # "sign-in" is a connected panel on a Wi-Fi that holds everything behind a
 # sign-in page (a bar, hotel or dorm; components/gameday/captive.h). It comes
 # up over the board when the gameday component sends "captive" and goes on
-# "captive_clear", once ESPN answers (gameday-common.yaml). The boot button's
+# "captive_clear", once a flight read works (gameday-common.yaml). The boot button's
 # address still takes over while it is held.
 #
 # "wifi lost" means the panel has a saved network and is not on it, either
@@ -49,28 +49,26 @@
 # whose router or password changed.
 #
 # Connected: the card shows after every restart.
-# New panel: 45 s, or until a team.
-# A panel with a team: 15 s.
+# New panel: 45 s, or until a home location is saved.
+# A panel with a home: 15 s.
 # "Show the address when the panel starts" turns that off.
 # A changed address still shows once, on a lit start.
 # Back on the same network after a drop shows nothing.
 # A boot button hold shows the card for 20 s.
 # Off Wi-Fi the overlay never hides.
 # The setting also puts the address in the ticker.
-# No team yet: the card returns every 3 minutes.
-# That turn, 13 s, is boot_team_qr_turn.
+# No home yet: the card returns every 3 minutes.
+# That turn, 13 s, is boot_setup_qr_turn.
 #
 # Nothing here should scroll.
 # Lines keep to 12 characters on a 64 px column.
 # Anything longer (an SSID) scrolls at 12 px/s.
 #
-# Hiding waits for the first real scoreboard. Whatever asks for the hide
-# (the timers above, a team pick, the boot button's 20 s running out), the
-# overlay stays up on Wi-Fi with "Looking up scores" and the bar moving until
-# the gameday component says the board is ready, and never more than 10 s
-# (BOOT_HOLD_CAP_MS in components/gameday/startup.h) after that ask. A team
-# change asks again (board_pending in gameday-common.yaml), so the new team's
-# scores load behind this screen instead of on a half-empty board.
+# Hiding waits for the first flights. Whatever asks for the hide (the timers
+# above, a saved home, the boot button's 20 s running out), the overlay stays up
+# on Wi-Fi with "Looking for planes" and the bar moving until the gameday
+# component says the board is ready, and never more than 10 s (kBootHoldMs in
+# components/gameday/gameday.h) after that ask.
 #
 # improv_ble (Bluetooth setup, which Home Assistant's Improv via BLE
 # integration uses) also draws the setup or lost lines
@@ -147,13 +145,13 @@ globals:
   - id: boot_dog_since_ms
     type: uint32_t
     initial_value: '0'
-  # millis() when the overlay started holding for the first scoreboard (see
+  # millis() when the overlay started holding for the first flights (see
   # boot_hide), 0 while it is not holding.
   - id: boot_hold_since_ms
     type: uint32_t
     initial_value: '0'
-  # True while boot_team_qr_turn has the overlay up.
-  - id: boot_team_qr_on
+  # True while boot_setup_qr_turn has the overlay up.
+  - id: boot_setup_qr_on
     type: bool
     initial_value: 'false'
   # The network the panel last joined this boot, empty before the first
@@ -185,7 +183,6 @@ script:
           using gameday::BootWords;
           id(boot_words_mode) = (int) b.mode;
           const bool words = b.mode != BootWords::NONE;
-          const bool split = gameday::boot_title_split(b.mode, tall);
           auto show = [](lv_obj_t *o, bool on) {
             if (on) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
@@ -201,7 +198,7 @@ script:
           lv_obj_set_style_text_font(id(boot_lb), b.mode == BootWords::WIDE ? id(spleen_12) : id(spleen_8), 0);
           auto *tf = b.mode == BootWords::NARROW ? (tall ? id(spleen_12) : id(spleen_8)) : id(spleen_16);
           lv_obj_set_style_text_font(id(boot_title), tf, 0);
-          lv_label_set_text(id(boot_title), split ? "APOLLO\nPULSE" : "APOLLO PULSE");
+          lv_label_set_text(id(boot_title), "");  // no name
           lv_obj_set_width(id(boot_title), words ? b.cw : 64);
           lv_obj_set_pos(id(boot_title), b.x0, b.y0 + gameday::boot_title_y(b.mode, tall));
           show(id(boot_title), words);
@@ -481,8 +478,8 @@ script:
               id(boot_card).execute((int) gameday::CardKind::SIGN_IN, sta_ip());
             } else if (id(boot_hold_since_ms) != 0) {
               id(boot_hold_view).execute();
-            } else if (id(boot_join_qr) || id(boot_team_qr_on)) {
-              // The address and its code; boot_team_qr_turn borrows it
+            } else if (id(boot_join_qr) || id(boot_setup_qr_on)) {
+              // The address and its code; boot_setup_qr_turn borrows it
               id(boot_card).execute(mine, sta_ip());
             } else {
               id(boot_hold_view).execute();
@@ -496,20 +493,11 @@ script:
               else
                 id(boot_hide).execute();
             }
-            // Holding for the first scoreboard: boot_hide ends the hold once
+            // Holding for the first flights: boot_hide ends the hold once
             // the board is ready or the cap has run out.
             if (id(boot_hold_since_ms) != 0 && !via_button && !id(boot_show_address).is_running() &&
                 !id(gameday_ctl).boot_hold(id(boot_hold_since_ms)))
               id(boot_hide).execute();
-            // Live game cuts the join screen; new panels keep it
-            else if (id(boot_join_qr) && id(gameday_ctl).setup_done() && !via_button &&
-                     !id(boot_show_address).is_running() && !id(boot_team_qr_on) && !id(gameday_ctl).captive() &&
-                     id(gameday_ctl).board_ready() && id(gameday_ctl).board_live()) {
-              ESP_LOGI("boot", "A game is live: the board now, with the address in the ticker");
-              id(boot_join_qr) = false;
-              id(boot_hide_later).stop();
-              id(boot_hide).execute();
-            }
           } else if (fresh) {
             // JOINING, then CAN'T JOIN over the setup card
             const bool joining = provisioning || view == gameday::OffWifiView::JOINING;
@@ -581,8 +569,7 @@ script:
       - delay: !lambda 'return ms;'
       - script.execute: boot_hide
 
-  # Waiting for the first scoreboard, at boot or after a team change: full
-  # width, no QR, the bar moving.
+  # Waiting for the first flights at boot: full width, no QR, the bar moving.
   - id: boot_hold_view
     then:
       - lambda: |-
@@ -591,9 +578,9 @@ script:
           id(boot_qr_cycle).execute(false);
           id(boot_view).execute("", -1, 1);
           if (wide)
-            id(boot_set_lines).execute("", "Looking up scores", "", "", true);
+            id(boot_set_lines).execute("", "Looking for planes", "", "", true);
           else
-            id(boot_set_lines).execute("", "Looking up", "scores", "", true);
+            id(boot_set_lines).execute("", "Looking for", "planes", "", true);
 
   # Install screen, drawn before the download holds the loop
   - id: boot_updating
@@ -641,7 +628,7 @@ script:
                 then:
                   # Re-arm the hide for when Wi-Fi comes back. A drop shorter than
                   # boot_wifi_lost_later's wait never resets this, so the overlay
-                  # would otherwise stay over the scoreboard.
+                  # would otherwise stay over the board.
                   - lambda: 'id(boot_ip_shown_ms) = 0;'
                   - component.resume: boot_check
                   - component.resume: boot_anim
@@ -657,7 +644,7 @@ script:
                           // captive_clear action in gameday-common.yaml asks again.
                           return id(gameday_ctl).captive() && !id(qc_active);
                       then:
-                        # A hold for the first scoreboard that started before the
+                        # A hold for the first flights that started before the
                         # sign-in state ends here: boot_refresh would otherwise ask
                         # for this hide again every tick once the hold ran out, and
                         # captive_clear starts a fresh one.
@@ -681,7 +668,7 @@ script:
                         - if:
                             condition:
                               lambda: |-
-                                // On Wi-Fi, but the first scoreboard is not ready: hold
+                                // On Wi-Fi, but the first flights are not here: hold
                                 // until it is, or until the cap runs out, rather than
                                 // uncover an empty board.
                                 if (id(boot_hold_since_ms) == 0 && !id(gameday_ctl).board_ready())
@@ -807,7 +794,7 @@ script:
           }
 
   # Wi-Fi went away. Undo boot_hide, cancel any pending hide, and say what
-  # happened instead of leaving a stale score on the board. Bluetooth is
+  # happened instead of leaving stale planes on the board. Bluetooth is
   # switched back on by the wifi: on_disconnect handler so a Bluetooth setup
   # can find the panel again, exactly as it does on a fresh unit.
   - id: boot_wifi_lost
@@ -844,26 +831,25 @@ script:
                 id: boot_refresh
                 via_button: false
 
-  # A panel nobody has picked a team on (no_team_default in the gameday
-  # component) shows the QR code for its device page for one turn every 3
-  # minutes, the fresh panel's 13 s of QR, until a team is picked. Only over
+  # A panel with no home location shows the QR code for its device page for
+  # one turn every 3 minutes, 13 s of it, until a home is saved. Only over
   # the board: not while the overlay is up for anything else, during QC, or
   # with the boot button in use.
-  - id: boot_team_qr_turn
+  - id: boot_setup_qr_turn
     mode: single
     then:
       - if:
           condition:
             lambda: |-
               auto *w = wifi::global_wifi_component;
-              return w != nullptr && w->is_connected() && id(gameday_ctl).team_qr_turns() &&
+              return w != nullptr && w->is_connected() && !id(gameday_ctl).setup_done() &&
                      id(gameday_ctl).board_ready() && !id(qc_active) &&
                      lv_obj_has_flag(id(boot_overlay), LV_OBJ_FLAG_HIDDEN) && id(boot_hold_since_ms) == 0 &&
                      id(boot_button_press_ms) == 0 && !id(boot_show_address).is_running();
           then:
             - lambda: |-
-                id(boot_team_qr_on) = true;
-                ESP_LOGI("boot", "No team yet: the device page's QR code takes a turn");
+                id(boot_setup_qr_on) = true;
+                ESP_LOGI("boot", "No home location yet: the device page's QR code takes a turn");
             - component.resume: boot_check
             - script.execute:
                 id: boot_refresh
@@ -872,7 +858,7 @@ script:
                 id: boot_overlay
                 hidden: false
             - delay: 13s
-            - lambda: 'id(boot_team_qr_on) = false;'
+            - lambda: 'id(boot_setup_qr_on) = false;'
             # The boot button may have taken the overlay meanwhile; it hides
             # it itself.
             - if:
@@ -882,7 +868,7 @@ script:
                   - script.execute: boot_hide
 
   # A mesh system moving the panel to another access point drops Wi-Fi for a
-  # few seconds. Wait that long before covering the score, so a drop that
+  # few seconds. Wait that long before covering the board, so a drop that
   # ends in time never shows. wifi: on_connect stops this script.
   - id: boot_wifi_lost_later
     mode: restart
@@ -917,7 +903,7 @@ interval:
   - interval: 3min
     startup_delay: 3min
     then:
-      - script.execute: boot_team_qr_turn
+      - script.execute: boot_setup_qr_turn
 
 # Bluetooth setup (improv_ble, configured in gameday-common.yaml) starts
 # advertising about a second after a boot with no saved network, alongside
@@ -930,7 +916,7 @@ interval:
 improv_ble:
   on_start:
     # The overlay may already be hidden and boot_check/boot_anim suspended
-    # (a panel that already had a team, or a fallback AP coming up mid-run
+    # (a panel that is already set up, or a fallback AP coming up mid-run
     # without a reboot) - undo boot_hide and cancel any pending boot_hide_later
     # so setup text isn't hidden out from under itself.
     - component.resume: boot_check
@@ -1029,7 +1015,7 @@ lvgl:
                 y: 2
                 width: 128
                 text_align: CENTER
-                text: "APOLLO PULSE"
+                text: ""
                 styles: [boot_st_title]
             - obj:
                 id: boot_rule

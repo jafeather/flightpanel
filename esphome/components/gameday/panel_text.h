@@ -1,7 +1,7 @@
 // Text the panel can draw. The Spleen fonts carry printable ASCII and Latin-1
 // (gameday-common.yaml lists both for each size), and a label draws an empty
 // box for any other character. Text from outside the panel (a network name,
-// ESPN's names and play text) goes through panel_text() on its way to a
+// flight services' names) goes through panel_text() on its way to a
 // label: lookalike punctuation becomes plain ASCII ("Sam’s iPhone" to
 // "Sam's iPhone"), a letter past Latin-1 loses its accent (Dončić to
 // Doncic) and anything else becomes '?'. Home Assistant and the device page
@@ -177,38 +177,6 @@ inline std::string panel_text(const std::string &in, bool lines = false) {
       panel_text_append_(out, cp);
     i += n;
   }
-  return out;
-}
-
-// Ticker text drawn in its own color, like a bet
-struct TickerSpan {
-  std::string text;
-  uint32_t rgb;
-};
-
-// LVGL's recolor marker, defined in __init__.py
-constexpr char kRecolorCmd = '`';
-
-// Wraps each span found, in order: "`2ED573 BUF -3.5 COVERING`"
-inline std::string ticker_markup(const std::string &line, const std::vector<TickerSpan> &spans) {
-  static const char kHex[] = "0123456789ABCDEF";
-  std::string out;
-  size_t from = 0;
-  for (const TickerSpan &s : spans) {
-    const std::string text = panel_text(s.text);
-    const size_t at = text.empty() || s.rgb == 0 ? std::string::npos : line.find(text, from);
-    if (at == std::string::npos)
-      continue;
-    out.append(line, from, at - from);
-    out += kRecolorCmd;
-    for (int shift = 20; shift >= 0; shift -= 4)
-      out += kHex[(s.rgb >> shift) & 0xF];
-    out += ' ';
-    out += text;
-    out += kRecolorCmd;
-    from = at + text.size();
-  }
-  out.append(line, from, std::string::npos);
   return out;
 }
 

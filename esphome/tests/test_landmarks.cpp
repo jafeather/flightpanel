@@ -11,9 +11,6 @@
 
 #include "land_set.h"
 #include "landmarks.h"
-#include "map_canvas.h"
-#include "scene_render.h"
-#include "weather.h"
 
 using namespace espn;
 
@@ -45,12 +42,22 @@ void put16(std::vector<uint8_t> &b, size_t at, int v) {
   b[at + 1] = (uint8_t) ((v >> 8) & 255);
 }
 
+// Web Mercator, as the map services' tiles use it
+int32_t round_e4(int32_t e4) { return (int32_t) lroundf((float) e4 / 100.0f) * 100; }
+float merc_px_y(float lat, int z) {
+  const float s = sinf(lat * (float) M_PI / 180.0f);
+  return (0.5f - logf((1.0f + s) / (1.0f - s)) / (4.0f * (float) M_PI)) * 256.0f * (float) (1 << z);
+}
+float ground_m_per_px(float lat, int z) {
+  return 156543.034f * cosf(lat * (float) M_PI / 180.0f) / (float) (1 << z);
+}
+
 AppMap weather_map(int w, int h, int32_t lat_e4, int32_t lon_e4) {
   AppMap m;
   m.w = (int16_t) w;
   m.h = (int16_t) h;
-  m.lat_e4 = wx::round_e4(lat_e4);
-  m.lon_e4 = wx::round_e4(lon_e4);
+  m.lat_e4 = round_e4(lat_e4);
+  m.lon_e4 = round_e4(lon_e4);
   m.scale_q16 = (int32_t) lroundf(map_scale_weather(w, h) * 65536.0f);
   m.keep[0] = AppMapKeep{1, 0, 30, 8};
   m.keep[1] = AppMapKeep{(int16_t) (w - 26), (int16_t) (h - 8), 25, 8};
@@ -210,14 +217,6 @@ void test_projection() {
              map_scale_weather(128, 120) == 0.5f,
          "the tile's scale: %g %g %g", (double) map_scale_weather(64, 56), (double) map_scale_weather(128, 56),
          (double) map_scale_weather(128, 120));
-  // As MapCanvas cuts the tile for each box
-  for (const auto &sz : {std::make_pair(64, 56), std::make_pair(128, 56), std::make_pair(128, 120)}) {
-    MapCanvas c;
-    c.setup(256, 256, sz.first, sz.second);
-    LCHECK(fabsf(map_scale_weather(sz.first, sz.second) - (float) c.bw / c.cw) < 1e-6f &&
-               fabsf(map_scale_weather(sz.first, sz.second) - (float) c.bh / c.ch) < 0.01f,
-           "%dx%d agrees with the image", sz.first, sz.second);
-  }
   const AppMap m = weather_map(128, 56, 380512, -847349);
   const MapProj p = map_proj(m.lat_e4, m.lon_e4, 0.5f, 128, 56);
   int x = 0, y = 0;
@@ -226,9 +225,9 @@ void test_projection() {
   LCHECK(map_xy(p, 38.05f, -84.73f + 2 * lon_px, x, y) && x == 65 && y == 28, "two tile pixels east, one here: %d", x);
   LCHECK(map_xy(p, 38.05f, -84.73f - 20 * lon_px, x, y) && x == 54, "twenty west, ten here: %d", x);
   // Nine tile pixels north, by the tile's math
-  const float wy = wx::merc_px_y(38.05f, 7);
+  const float wy = merc_px_y(38.05f, 7);
   float lat = 38.05f;
-  while (wx::merc_px_y(lat, 7) > wy - 9.0f)
+  while (merc_px_y(lat, 7) > wy - 9.0f)
     lat += 0.0001f;
   LCHECK(map_xy(p, lat, -84.73f, x, y) && y == 23, "nine tile pixels north, four and a half here: %d", y);
   LCHECK(!map_xy(p, 38.05f, 60.0f, x, y), "far away is left out: %d", x);
@@ -238,7 +237,7 @@ void test_projection() {
   const MapProj dw = map_proj(-164300, -1799500, 0.5f, 128, 56);
   LCHECK(map_xy(dw, -16.43f, 179.95f, x, y) && x < 64 && x > 58 && y == 28, "west of the line: %d,%d", x, y);
   const float rs = map_scale_ring(380500, 23, 16093.44f);
-  LCHECK(fabsf(rs * 16093.44f / wx::ground_m_per_px(38.05f, 7) - 23.0f) < 0.01f, "ten miles is 23 px: %g", (double) rs);
+  LCHECK(fabsf(rs * 16093.44f / ground_m_per_px(38.05f, 7) - 23.0f) < 0.01f, "ten miles is 23 px: %g", (double) rs);
   AppMap q = m;
   LCHECK(map_min_class(q) == 2, "128 wide at 38 N: class 2 up");
   q = weather_map(64, 56, 380512, -847349);

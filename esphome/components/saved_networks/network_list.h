@@ -1,8 +1,8 @@
 #pragma once
 
 // The panel's list of saved Wi-Fi networks, as it is kept in flash: up to
-// MAX_NETWORKS name and password pairs, the one that connected most recently
-// first. Plain C++ with no ESPHome in it, so tests/test_networks.cpp can
+// MAX_NETWORKS name and password pairs in the order they
+// are tried. Plain C++ with no ESPHome in it, so tests/test_networks.cpp can
 // build it on a PC.
 
 #include <cstddef>
@@ -100,6 +100,80 @@ inline bool put_front(NetworkList &list, const char *ssid, const char *password)
   return true;
 }
 
+// The panel joined this network. One already in the list stays where it is,
+// since the order is the owner's, and takes the password that just worked
+// unless keep_password: then the list's was typed on the device page since
+// boot, and the one the panel joined with is the older of the two. One not in
+// the list was just set up over the hotspot or Bluetooth and goes to the
+// front. Returns true when the list changed.
+inline bool note_joined(NetworkList &list, const char *ssid, const char *password, bool keep_password = false) {
+  const int at = find(list, ssid);
+  if (at < 0)
+    return put_front(list, ssid, password);
+  if (password == nullptr)
+    password = "";
+  char *have = list.nets[at].password;
+  if (keep_password || strlen(password) >= PASSWORD_SIZE || strncmp(have, password, PASSWORD_SIZE) == 0)
+    return false;
+  memset(have, 0, PASSWORD_SIZE);
+  strncpy(have, password, PASSWORD_SIZE - 1);
+  return true;
+}
+
+// What add() did, or why it did nothing.
+enum class AddResult { ADDED, UPDATED, BAD_NAME, BAD_PASSWORD, ALREADY_SAVED, FULL };
+
+// A password a network can have: none for an open one, 8 to 63 characters, or
+// 64 hex digits.
+inline bool password_ok(const char *password) {
+  const size_t n = strlen(password);
+  if (n == 64)
+    return strspn(password, "0123456789abcdefABCDEF") == n;
+  return n == 0 || (n >= 8 && n < 64);
+}
+
+// A network typed on the device page. A new one goes last, so the ones
+// already there are still tried before it, and a full list takes none. One
+// already in the list keeps its place and takes the new password; a blank
+// one does not wipe the password it has.
+inline AddResult add(NetworkList &list, const char *ssid, const char *password) {
+  if (ssid == nullptr || ssid[0] == '\0' || strlen(ssid) >= SSID_SIZE)
+    return AddResult::BAD_NAME;
+  if (password == nullptr)
+    password = "";
+  if (!password_ok(password))
+    return AddResult::BAD_PASSWORD;
+  const int at = find(list, ssid);
+  if (at >= 0 && password[0] == '\0')
+    return AddResult::ALREADY_SAVED;
+  if (at < 0 && list.count >= MAX_NETWORKS)
+    return AddResult::FULL;
+  Network entry{};
+  strncpy(entry.ssid, ssid, SSID_SIZE - 1);
+  strncpy(entry.password, password, PASSWORD_SIZE - 1);
+  list.nets[at >= 0 ? (size_t) at : list.count++] = entry;
+  return at >= 0 ? AddResult::UPDATED : AddResult::ADDED;
+}
+
+// Moves a network one place up, so it is tried before the one above it.
+// Returns true when it was there; the first one stays put.
+inline bool move_up(NetworkList &list, const char *ssid) {
+  const int at = find(list, ssid);
+  if (at > 0) {
+    const Network above = list.nets[at - 1];
+    list.nets[at - 1] = list.nets[at];
+    list.nets[at] = above;
+  }
+  return at >= 0;
+}
+
+// The priority ESPHome's Wi-Fi component gets for the network at i of count:
+// the first one highest, one less for each after it. It joins the highest it
+// can see and takes one off each time a network fails, so every network is
+// tried before any below it, and a visible one that keeps failing (a wrong
+// password) still gives way. Wider steps would only slow that down.
+inline int8_t priority_at(size_t i, size_t count) { return (int8_t) (count - 1 - i); }
+
 // Takes a network out. Returns true when it was there.
 inline bool remove(NetworkList &list, const char *ssid) {
   const int at = find(list, ssid);
@@ -118,8 +192,8 @@ inline bool remove(NetworkList &list, const char *ssid) {
 // hashes as it did when the list last looked is left alone, so a network
 // forgotten since stays forgotten. A changed slot is a new setup, or a
 // panel updating from firmware that kept one network: that network goes to
-// the front, unless the list already has it with the same password, which
-// keeps the order.
+// the front, unless the list already has it, which keeps the order and takes
+// the slot's password.
 // Returns true when the list changed and needs saving.
 inline bool merge_slot(NetworkList &list, const char *ssid, const char *password) {
   if (ssid == nullptr || ssid[0] == '\0') {
@@ -134,9 +208,7 @@ inline bool merge_slot(NetworkList &list, const char *ssid, const char *password
   if (h == list.slot_hash)
     return false;
   list.slot_hash = h;
-  const int at = find(list, ssid);
-  if (at < 0 || strncmp(list.nets[at].password, password, PASSWORD_SIZE) != 0)
-    put_front(list, ssid, password);
+  note_joined(list, ssid, password);
   return true;
 }
 

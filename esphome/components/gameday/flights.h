@@ -76,6 +76,19 @@ std::string local_url(const std::string &entered, const Home &h);
 // Covers the rounded center's offset.
 int query_radius_nm(const Home &h);
 
+// Tail numbers followed wherever they are.
+static const size_t kTails = 8;
+static const size_t kTailMax = 8;
+static const uint32_t kTrackPollMs = 30 * 1000;
+static const uint32_t kFiSpacingMs = 2 * 1000;  // adsb.fi: one request a second
+
+// "n123ab" as "N123AB"; false when it can't be a registration.
+bool clean_tail(const std::string &in, char out[kTailMax + 1]);
+// The same registration, dashes aside.
+bool same_tail(const char *a, const char *b);
+// Every tail in one request, comma-separated.
+std::string tails_url(Source s, const char (&tails)[kTails][kTailMax + 1]);
+
 struct Feed {
   espn::HostWait wait[kSources];
   uint32_t last_ms[kSources]{};
@@ -423,6 +436,44 @@ inline bool parse_fr24(const std::string &json, const Home &home, int64_t now_s,
   return parse_fr24(r, home, now_s, out);
 }
 
+struct Tracked {
+  Plane planes[kTails];  // by tail
+  bool found[kTails]{};
+};
+
+// The tails' planes from a readsb answer, at any distance.
+template<typename S>
+bool parse_tracked_from(S &in, const Home &home, const char (&tails)[kTails][kTailMax + 1], Tracked &out) {
+  out = Tracked();
+  if (!detail::seek_aircraft(in))
+    return false;
+  Home far = home;
+  far.radius_nm = 1e6f;
+  JsonDocument filter(json_allocator());
+  fill_aircraft_filter(filter);
+  JsonDocument doc(json_allocator());
+  for (;;) {
+    const int c = detail::peek_past_space(in);
+    if (c == ']')
+      return true;
+    if (c == ',') {
+      in.read();
+      continue;
+    }
+    if (c != '{' || in.json(doc, filter, 6))
+      return false;
+    Plane p;
+    if (!plane_from_json(doc.as<JsonObjectConst>(), far, p) || p.tier == Tier::NOPOS)
+      continue;
+    for (size_t i = 0; i < kTails; i++) {
+      if (tails[i][0] != '\0' && same_tail(tails[i], p.reg)) {
+        out.planes[i] = p;
+        out.found[i] = true;
+      }
+    }
+  }
+}
+
 // ---- Names -------------------------------------------------------------------
 
 struct AirlineName;
@@ -669,6 +720,8 @@ struct FrameOpts {
   Units units;
   uint8_t card{0};  // index into Nearby::planes
   bool list{false};  // under 192 wide: the list, not the card
+  bool detail{false};  // 128x64, no ticker: more about the plane in its row
+  bool tracked{false};  // a followed tail's card
   // Read wider than the owner's own_nm: how far
   float wide_nm{0};
   float own_nm{0};

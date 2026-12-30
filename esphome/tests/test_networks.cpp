@@ -210,7 +210,7 @@ static void test_changed_slot_is_added() {
   CHECK(!boot(l, slot));
 
   // Set up on the hotspot without a restart: it connects and goes first,
-  // then the panel gets home and Home goes first again. At the next boot
+  // then Home is moved back up. At the next boot
   // the slot still holds the hotspot, which the list already has with that
   // password: the order the panel learned since stays, only the hash is
   // recorded.
@@ -218,21 +218,24 @@ static void test_changed_slot_is_added() {
   slot = Slot{"Home", "pw-home"};
   boot(l, slot);
   slot = Slot{"iPhone", "pw-phone"};    // Bluetooth setup writes the slot
-  put_front(l, "iPhone", "pw-phone");  // wifi: on_connect
-  put_front(l, "Home", "pw-home");     // back home
+  CHECK(note_joined(l, "iPhone", "pw-phone"));  // wifi: on_connect
+  CHECK(names(l) == "iPhone,Home");
+  CHECK(!note_joined(l, "Home", "pw-home"));  // back home: the order stays
+  CHECK(names(l) == "iPhone,Home");
+  CHECK(move_up(l, "Home"));  // on the device page
   CHECK(boot(l, slot));
   CHECK(names(l) == "Home,iPhone");
   CHECK(l.slot_hash == slot_hash("iPhone", "pw-phone"));
   CHECK(!boot(l, slot));
-  // A new password for a known network is a fresh setup: it goes first with it.
+  // A new password for a known network is taken where it stands.
   slot = Slot{"Home", "pw-new"};
   CHECK(boot(l, slot));
   CHECK(names(l) == "Home,iPhone");
   CHECK(strcmp(l.nets[0].password, "pw-new") == 0);
   slot = Slot{"iPhone", "pw-phone2"};
   CHECK(boot(l, slot));
-  CHECK(names(l) == "iPhone,Home");
-  CHECK(strcmp(l.nets[0].password, "pw-phone2") == 0);
+  CHECK(names(l) == "Home,iPhone");
+  CHECK(strcmp(l.nets[1].password, "pw-phone2") == 0);
 }
 
 static void test_reset_empties_the_list() {
@@ -319,6 +322,106 @@ static void test_forget_the_last_network() {
   CHECK(names(l) == "Home");
 }
 
+static void test_note_joined_keeps_the_order() {
+  NetworkList l;
+  clear(l);
+  add(l, "A", "password-a");
+  add(l, "B", "password-b");
+  CHECK(!note_joined(l, "B", "password-b"));
+  CHECK(names(l) == "A,B");
+  // Joined with a newer password, from a Bluetooth setup.
+  CHECK(note_joined(l, "B", "pw"));
+  CHECK(names(l) == "A,B");
+  CHECK(strcmp(l.nets[1].password, "pw") == 0);
+  // Typed on the page, then the old connection drops and comes back.
+  CHECK(add(l, "B", "typed-password") == AddResult::UPDATED);
+  CHECK(!note_joined(l, "B", "pw", true));
+  CHECK(strcmp(l.nets[1].password, "typed-password") == 0);
+  CHECK(!note_joined(l, "B", std::string(65, 'x').c_str()));
+  CHECK(!note_joined(l, "", "x"));
+  CHECK(!note_joined(l, nullptr, "x"));
+}
+
+static void test_add_from_the_page() {
+  NetworkList l;
+  clear(l);
+  Slot slot{"Home", "pw-home"};
+  boot(l, slot);
+  // The network the panel is on keeps its place and password.
+  CHECK(add(l, "Shed", "password") == AddResult::ADDED);
+  CHECK(names(l) == "Home,Shed");
+  CHECK(strcmp(l.nets[0].password, "pw-home") == 0);
+  CHECK(strcmp(l.nets[1].password, "password") == 0);
+  CHECK(add(l, "Cafe", "") == AddResult::ADDED);
+  CHECK(add(l, "Cafe", nullptr) == AddResult::ALREADY_SAVED);
+  CHECK(add(l, "Home", "") == AddResult::ALREADY_SAVED);
+  CHECK(strcmp(l.nets[0].password, "pw-home") == 0);
+  // A new password for the slot's network, before a restart: the slot still
+  // holds the old one and must not bring it back.
+  CHECK(add(l, "Home", "new-password") == AddResult::UPDATED);
+  CHECK(names(l) == "Home,Shed,Cafe");
+  CHECK(!boot(l, slot));
+  CHECK(strcmp(l.nets[0].password, "new-password") == 0);
+
+  CHECK(add(l, nullptr, "password") == AddResult::BAD_NAME);
+  CHECK(add(l, "", "password") == AddResult::BAD_NAME);
+  CHECK(add(l, std::string(33, 'n').c_str(), "password") == AddResult::BAD_NAME);
+  CHECK(add(l, "X", "1234567") == AddResult::BAD_PASSWORD);
+  CHECK(add(l, "X", std::string(64, 'x').c_str()) == AddResult::BAD_PASSWORD);
+  CHECK(add(l, "X", std::string(65, 'a').c_str()) == AddResult::BAD_PASSWORD);
+  CHECK(l.count == 3);
+  CHECK(add(l, std::string(32, 'n').c_str(), std::string(64, 'a').c_str()) == AddResult::ADDED);
+  CHECK(add(l, "X", std::string(63, 'x').c_str()) == AddResult::ADDED);
+  CHECK(valid(l));
+  // Full: nothing drops off, and a saved one still takes a password.
+  const NetworkList before = l;
+  CHECK(add(l, "Sixth", "password") == AddResult::FULL);
+  CHECK(memcmp(&before, &l, sizeof(l)) == 0);
+  CHECK(add(l, "X", "password") == AddResult::UPDATED);
+  CHECK(l.count == 5);
+}
+
+static void test_move_up() {
+  NetworkList l;
+  clear(l);
+  add(l, "A", "password-a");
+  add(l, "B", "password-b");
+  add(l, "C", "password-c");
+  CHECK(move_up(l, "C"));
+  CHECK(names(l) == "A,C,B");
+  CHECK(strcmp(l.nets[1].password, "password-c") == 0);
+  CHECK(move_up(l, "C"));
+  CHECK(move_up(l, "C"));
+  CHECK(names(l) == "C,A,B");
+  CHECK(!move_up(l, "nope"));
+  CHECK(!move_up(l, ""));
+  CHECK(names(l) == "C,A,B");
+}
+
+// ESPHome's choice, as wifi_component.cpp makes it: the highest priority, then
+// the strongest signal, and one off for each failure. Whatever the signals,
+// nothing is tried before everything above it has been, and all get a turn.
+static void test_tried_in_order() {
+  for (size_t n = 1; n <= MAX_NETWORKS; n++) {
+    for (int stronger_last = 0; stronger_last < 2; stronger_last++) {
+      int prio[MAX_NETWORKS];
+      for (size_t i = 0; i < n; i++)
+        prio[i] = priority_at(i, n);
+      std::string first_tries;
+      for (int attempt = 0; attempt < 20; attempt++) {
+        size_t best = 0;
+        for (size_t i = 1; i < n; i++)
+          if (prio[i] > prio[best] || (prio[i] == prio[best] && stronger_last))
+            best = i;
+        if (first_tries.find((char) ('0' + best)) == std::string::npos)
+          first_tries += (char) ('0' + best);
+        prio[best]--;
+      }
+      CHECK(first_tries == std::string("01234").substr(0, n));
+    }
+  }
+}
+
 int main() {
   test_put_front_and_order();
   test_cap_at_max();
@@ -331,6 +434,10 @@ int main() {
   test_reset_empties_the_list();
   test_forget_survives_a_restart();
   test_forget_the_last_network();
+  test_note_joined_keeps_the_order();
+  test_add_from_the_page();
+  test_move_up();
+  test_tried_in_order();
   printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

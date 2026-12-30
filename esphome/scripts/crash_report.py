@@ -34,6 +34,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from panel_http import panel_open
+
 REPO = "ApolloAutomation/gameday-scoreboard-main"
 CACHE = Path.home() / ".cache" / "gameday-scoreboard" / "elf"
 # A release build is made by CI a few minutes before the release is published.
@@ -96,13 +98,12 @@ def fmt_time(t):
 
 
 def fetch(host):
-    with urllib.request.urlopen(f"http://{host}/gameday/crash", timeout=10) as r:
+    with panel_open(host, "/gameday/crash", 10) as r:
         return json.load(r)
 
 
 def clear(host):
-    req = urllib.request.Request(f"http://{host}/gameday/crash?clear=1", data=b"", method="POST")
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with panel_open(host, "/gameday/crash?clear=1", 10, post=True) as r:
         return r.status == 200
 
 

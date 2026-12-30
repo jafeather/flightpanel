@@ -12,8 +12,8 @@ inline std::string hotspot_suffix(const std::string &app_name) {
   return dash == std::string::npos ? std::string() : app_name.substr(dash + 1);
 }
 
-// The setup hotspot's name, "Apollo Pulse 2f6a70"
-static const char *const kHotspotName = "Apollo Pulse";
+// The setup hotspot's name, "Flight Setup 2f6a70"
+static const char *const kHotspotName = "Flight Setup";
 inline std::string hotspot_ssid(const std::string &app_name) {
   return std::string(kHotspotName) + " " + hotspot_suffix(app_name);
 }
@@ -44,16 +44,6 @@ inline std::string join_ticker_text(const std::string &ip, const std::string &ho
   if (!hostname.empty())
     out += hostname + ".local | ";
   return out;
-}
-
-// Which board layout carries the ticker (board_view.cpp).
-enum class TickerHost : uint8_t { GAME, NO_GAME, BOARD };
-
-// card: clock or leaderboard card; board: a leaderboard.
-inline TickerHost ticker_host(bool no_game_screen, bool card, bool board, bool join_line) {
-  if (card || (no_game_screen && join_line))
-    return TickerHost::NO_GAME;
-  return board ? TickerHost::BOARD : TickerHost::GAME;
 }
 
 }  // namespace esphome::gameday

@@ -23,7 +23,7 @@ bool boot_dog_show(lv_obj_t *parent, int x, int y) {
     p.px = buf;
     p.w = p.h = p.stride = kDogSize;
     p.clip = ::espn::PxBox{0, 0, kDogSize, kDogSize};
-    paint_apollo(p);
+    paint_boot_plane(p);
   }
   if (canvas == nullptr) {
     canvas = lv_canvas_create(parent);

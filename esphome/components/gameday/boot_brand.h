@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "apollo_logo.h"
+#include "plane_art.h"
 #include "px565.h"
 
 namespace esphome::gameday {
@@ -36,6 +37,25 @@ inline void paint_apollo(::espn::Px565 &p) {
   for (int y = 0; y < ::espn::kApolloH; y++)
     for (int x = 0; x < ::espn::kApolloW; x++)
       p.put(x0 + x, y0 + y, ::espn::kApolloPal[::espn::kApolloPx[y * ::espn::kApolloW + x]]);
+}
+
+// The start-up picture: an airliner over a night sky
+inline void paint_boot_plane(::espn::Px565 &p) {
+  p.fill(0, 0, kDogSize, kDogSize, ::espn::rgb565(kBootBg));
+  for (int y = 12; y < 52; y++)
+    p.hline(0, y, kDogSize, ::espn::rgb565((uint32_t) (8 + (y - 12)) | (uint32_t) ((y - 12) / 3) << 8));
+  static const uint8_t kStars[][2] = {{5, 16}, {14, 21}, {24, 15}, {37, 19}, {49, 14}, {58, 22}, {9, 44}, {30, 47}, {54, 43}};
+  for (const auto &s : kStars)
+    p.put(s[0], s[1], ::espn::rgb565(0x8090A0));
+  const flights::PlaneSprite *sp = flights::plane_sprite(flights::PlaneKind::WIDE);
+  if (sp == nullptr)
+    return;
+  static const uint32_t kInk[] = {0, 0xD8D8D8, kBrandOrange, 0x6E6E6E};
+  const int x0 = (kDogSize - sp->w) / 2, y0 = (kDogSize - sp->h) / 2;
+  for (int y = 0; y < sp->h; y++)
+    for (int x = 0; x < sp->w; x++)
+      if (const uint8_t v = flights::sprite_px(*sp, x, y))
+        p.put(x0 + x, y0 + y, ::espn::rgb565(kInk[v]));
 }
 
 // Words: 64 px, 128 px or more, or beside Apollo

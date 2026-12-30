@@ -7,11 +7,12 @@
 // hotspot at a bar forgot its home network.
 //
 // This component keeps its own list in flash, up to MAX_NETWORKS name and
-// password pairs with the one that connected most recently first, and hands
+// password pairs in the order the owner put them in, and hands
 // the whole list to the Wi-Fi component right after it starts, before its
 // first scan finishes. ESPHome then tries them like a networks: list from the
-// YAML: the first one gets priority 1 and the rest 0, so the last network
-// that worked is tried first and signal strength decides among the others.
+// YAML, with priorities that make it try them strictly in the list's order
+// (wifi_list::priority_at()). The device page adds a network at the end and
+// moves one up; a network set up over the hotspot or Bluetooth goes first.
 //
 // ESPHome's own slot is still what setup writes. It is read once at boot,
 // and the list keeps a hash of what it last took from it: a slot that
@@ -49,6 +50,7 @@
 namespace esphome {
 namespace saved_networks {
 
+using wifi_list::AddResult;
 using wifi_list::MAX_NETWORKS;
 using wifi_list::NetworkList;
 
@@ -68,9 +70,16 @@ class SavedNetworks : public Component {
   // a candidate on the first scan.
   float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }
 
-  // Called from wifi: on_connect with the network the panel just joined. It
-  // moves to the front and the list is saved when anything changed.
+  // Called from wifi: on_connect with the network the panel just joined. One
+  // the list doesn't have goes to the front; the others keep their order.
   void note_connected(const wifi::WiFiAP &ap);
+  // A network typed on the device page: a new one goes last, a saved one
+  // takes the password. Both apply from the next restart. Safe from the HTTP
+  // task; the flash write runs on the main loop.
+  AddResult add(const std::string &ssid, const std::string &password);
+  // Moves one network a place up. Returns false when it is not saved. Safe
+  // from the HTTP task.
+  bool move_up(const std::string &ssid);
   // Takes one network out of the saved list. Returns false when it was not
   // there. Safe from the HTTP task; the flash write runs on the main loop.
   bool forget(const std::string &ssid);
@@ -90,6 +99,9 @@ class SavedNetworks : public Component {
   void save_();   // main loop only
 
   NetworkList list_{};
+  // Networks whose password was typed on the device page this boot; the Wi-Fi
+  // component still has the old one until a restart.
+  std::vector<std::string> typed_;
   std::mutex mutex_;
   ESPPreferenceObject pref_;
   ESPPreferenceObject setup_pref_;

@@ -1,5 +1,5 @@
 """saved_networks: the panel remembers up to five Wi-Fi networks instead of
-ESPHome's one, and tries the last one that worked first."""
+ESPHome's one, and tries them in the order listed."""
 
 import esphome.codegen as cg
 import esphome.config_validation as cv

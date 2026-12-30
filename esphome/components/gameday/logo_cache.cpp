@@ -10,19 +10,15 @@
 #include "logo_decode.h"
 #include "logo_icon.h"
 #include "logo_lru.h"
-#include "map_canvas.h"
 #include "psram_tasks.h"
 
 namespace esphome::gameday {
 
 static const char *const TAG = "gameday.logo";
-static const char *const USER_AGENT = ::espn::kUserAgent;  // the same as every ESPN read (poll_timing.h)
-// Rotating live games plus today's scores, ~3 KB each
+static const char *const USER_AGENT = ::espn::kUserAgent;
+// ~3 KB each
 static const size_t MAX_LOGOS = 128;
-// Radar frames; the oldest goes first
-static const size_t MAX_PHOTOS = 8;
-static const size_t MAX_PENDING = 8;
-// ESPN's PNGs are a few KB; anything far bigger is not a logo.
+// A logo is a few KB; anything far bigger is not one.
 static const size_t MAX_BODY = 128 * 1024;
 static const int LOGO_SIZE = 32;
 
@@ -42,19 +38,18 @@ void LogoCache::setup() {
   this->entries_.reserve(MAX_LOGOS);
   this->slots_.reserve(MAX_LOGOS);
   this->memo_.reserve(::espn::kLogoMemoCap);
-  this->pending_.reserve(MAX_PENDING);
 }
 
-LogoCache::Entry *LogoCache::find_(std::string_view url, uint8_t icon, uint8_t box_w, uint8_t box_h) {
+LogoCache::Entry *LogoCache::find_(std::string_view url, uint8_t icon) {
   for (auto &e : this->entries_) {
-    if (e->icon == icon && e->box_w == box_w && e->box_h == box_h && std::string_view(e->url) == url)
+    if (e->icon == icon && std::string_view(e->url) == url)
       return e.get();
   }
   return nullptr;
 }
 
 // A logo known missing waits out its memo instead
-void LogoCache::queue_(Entry &e, uint8_t prio, uint32_t now) {
+void LogoCache::queue_(Entry &e, uint32_t now) {
   const uint32_t left = ::espn::memo_none_left(this->memo_, url_key(e.url), now);
   if (left > 0) {
     e.state = State::FAILED;
@@ -63,63 +58,34 @@ void LogoCache::queue_(Entry &e, uint8_t prio, uint32_t now) {
     return;
   }
   e.state = State::QUEUED;
-  e.prio = prio;
   e.seq = ++this->seq_;
   this->start_task_();
 }
 
-LogoCache::Entry *LogoCache::add_(std::string_view url, uint8_t prio, uint32_t now) {
-  auto e = std::make_unique<Entry>();
-  e->url.assign(url.data(), url.size());
-  e->used_ms = now;
-  Entry *p = e.get();
-  this->entries_.push_back(std::move(e));
-  this->queue_(*p, prio, now);
-  return p;
-}
-
-image::Image *LogoCache::get_(std::string_view url, uint8_t icon, bool mark, uint8_t box_w, uint8_t box_h) {
+image::Image *LogoCache::get(std::string_view url, uint8_t icon, bool mark) {
   if (url.empty() || this->lock_ == nullptr)
     return nullptr;
   Locked guard(this->lock_);
   uint32_t now = millis();
-  Entry *e = this->find_(url, icon, box_w, box_h);
+  Entry *e = this->find_(url, icon);
   if (e == nullptr) {
-    if (box_w > 0 && box_h > 0)
-      this->make_photo_room_(now);
-    else
-      this->make_room_(now);
-    Entry *n = this->add_(url, ::espn::LOGO_NOW, now);
+    this->make_room_(now);
+    auto n = std::make_unique<Entry>();
+    n->url.assign(url.data(), url.size());
     n->icon = icon;
     n->mark = mark;
-    n->box_w = box_w;
-    n->box_h = box_h;
+    n->used_ms = now;
+    Entry *p = n.get();
+    this->entries_.push_back(std::move(n));
+    this->queue_(*p, now);
     return nullptr;
   }
   e->used_ms = now;
   if (e->state == State::READY)
     return &*e->image;
-  if (e->state == State::QUEUED)
-    e->prio = ::espn::LOGO_NOW;  // a card needs it now
   if (e->state == State::FAILED && ::espn::logo_retry_due(e->failed_ms, e->wait_ms, now))
-    this->queue_(*e, ::espn::LOGO_NOW, now);
+    this->queue_(*e, now);
   return nullptr;
-}
-
-void LogoCache::want(const std::string &url) {
-  if (url.empty() || this->lock_ == nullptr)
-    return;
-  Locked guard(this->lock_);
-  uint32_t now = millis();
-  Entry *e = this->find_(url);
-  if (e == nullptr) {
-    this->make_room_(now);
-    this->add_(url, ::espn::LOGO_NEXT, now);
-    return;
-  }
-  e->used_ms = now;
-  if (e->state == State::FAILED && ::espn::logo_retry_due(e->failed_ms, e->wait_ms, now))
-    this->queue_(*e, ::espn::LOGO_NEXT, now);
 }
 
 bool LogoCache::ready(std::string_view url, uint8_t icon) {
@@ -138,77 +104,16 @@ bool LogoCache::waiting(std::string_view url, uint8_t icon) {
   return e != nullptr && e->state != State::FAILED;
 }
 
-bool LogoCache::photo_waiting(std::string_view url, uint8_t w, uint8_t h) {
-  if (url.empty() || this->lock_ == nullptr || this->photo(url, w, h) != nullptr)
-    return false;
-  Locked guard(this->lock_);
-  Entry *e = this->find_(url, 0, w, h);
-  return e != nullptr && e->state != State::FAILED;
-}
-
-// Never evicts; when full, the main loop's want() does
-void LogoCache::prefetch(const std::string &url) {
-  if (url.empty() || this->lock_ == nullptr)
-    return;
-  Locked guard(this->lock_);
-  if (this->find_(url) != nullptr)
-    return;
-  if (this->entries_.size() < MAX_LOGOS) {
-    this->add_(url, ::espn::LOGO_NEXT, millis());
-    return;
-  }
-  for (const auto &p : this->pending_) {
-    if (std::string_view(p) == url)
-      return;
-  }
-  if (this->pending_.size() < MAX_PENDING) {
-    this->pending_.emplace_back(url.data(), url.size());
-    this->pending_any_ = true;
-  }
-}
-
-void LogoCache::drain_pending_() {
-  while (true) {
-    std::string url;
-    {
-      Locked guard(this->lock_);
-      if (this->pending_.empty())
-        return;
-      url.assign(this->pending_.front().data(), this->pending_.front().size());
-      this->pending_.erase(this->pending_.begin());
-    }
-    this->want(url);
-  }
-}
-
-void LogoCache::pin_at_(size_t at, const std::string &team, const std::string &opponent) {
-  std::string *p = this->pinned_ + at;
-  if (this->lock_ == nullptr || (team == p[0] && opponent == p[1]))
-    return;
-  Locked guard(this->lock_);
-  p[2] = std::move(p[0]);
-  p[3] = std::move(p[1]);
-  p[0] = team;
-  p[1] = opponent;
-}
-
 bool LogoCache::pinned_url_(std::string_view url) const {
-  for (const auto &p : this->pinned_) {
-    if (!p.empty() && p == url)
-      return true;
-  }
-  if (this->icon_pins_[0].empty() && this->icon_pins_[1].empty())
-    return false;
-  const uint32_t key = url_key(url);
-  return this->icon_pins_[0].has(key) || this->icon_pins_[1].has(key);
+  return !this->icon_pins_.empty() && this->icon_pins_.has(url_key(url));
 }
 
-void LogoCache::pin_icons(Surface s, const uint32_t *keys, size_t n) {
+void LogoCache::pin_icons(const uint32_t *keys, size_t n) {
   // Only the main loop writes them: no lock to compare
-  if (this->lock_ == nullptr || s > AREA2 || this->icon_pins_[s].same(keys, n))
+  if (this->lock_ == nullptr || this->icon_pins_.same(keys, n))
     return;
   Locked guard(this->lock_);
-  this->icon_pins_[s].set(keys, n);
+  this->icon_pins_.set(keys, n);
 }
 
 // Main loop. A failed logo still on screen is asked for again on its own, so
@@ -221,7 +126,7 @@ void LogoCache::retry_pinned_(uint32_t now) {
   for (auto &e : this->entries_) {
     if (e->state == State::FAILED && this->pinned_url_(e->url) &&
         ::espn::logo_retry_due(e->failed_ms, e->wait_ms, now))
-      this->queue_(*e, ::espn::LOGO_NOW, now);
+      this->queue_(*e, now);
   }
 }
 
@@ -234,23 +139,9 @@ void LogoCache::make_room_(uint32_t now) {
   for (auto &e : this->entries_) {
     bool busy = e->state == State::QUEUED || e->state == State::LOADING;
     bool pinned = this->pinned_url_(e->url);
-    this->slots_.push_back({e->used_ms, busy, pinned, e->box_w > 0});
+    this->slots_.push_back({e->used_ms, busy, pinned});
   }
   int i = ::espn::pick_evict_in(this->slots_, now);
-  if (i >= 0)
-    this->entries_.erase(this->entries_.begin() + i);
-}
-
-// Caller holds the lock. Photos give way to photos.
-void LogoCache::make_photo_room_(uint32_t now) {
-  this->slots_.clear();
-  for (auto &e : this->entries_) {
-    const bool photo = e->box_w > 0;
-    // A queued photo can go; the task holds only LOADING
-    const bool busy = e->state == State::LOADING || (!photo && e->state == State::QUEUED);
-    this->slots_.push_back({e->used_ms, busy, this->pinned_url_(e->url), photo});
-  }
-  const int i = ::espn::pick_photo_evict_in(this->slots_, MAX_PHOTOS, MAX_LOGOS, now);
   if (i >= 0)
     this->entries_.erase(this->entries_.begin() + i);
 }
@@ -293,14 +184,14 @@ void LogoCache::task_(void *arg) {
 void LogoCache::run_() {
   while (true) {
     Entry *job = nullptr;
-    std::string url, first;
-    uint8_t icon = 0, box_w = 0, box_h = 0;
+    std::string url;
+    uint8_t icon = 0;
     bool mark = false;
     {
       Locked guard(this->lock_);
       for (auto &e : this->entries_) {
         if (e->state == State::QUEUED && !this->paused_ &&
-            (job == nullptr || ::espn::logo_job_before(e->prio, e->seq, job->prio, job->seq)))
+            (job == nullptr || (int32_t) (e->seq - job->seq) < 0))
           job = e.get();
       }
       if (job == nullptr) {
@@ -310,65 +201,50 @@ void LogoCache::run_() {
       job->state = State::LOADING;
       icon = job->icon;
       mark = job->mark;
-      box_w = job->box_w;
-      box_h = job->box_h;
       url.assign(job->url.data(), job->url.size());
-      first = ::espn::logo_first_url(url, ::espn::memo_get(this->memo_, url_key(url), millis()));
     }
     Bytes body;
     bool throttled = false;
     uint32_t retry_after_ms = 0;
-    int code = 0, plain_code = 0;
+    int code = 0;
     uint32_t start = millis();
-    const bool photo = box_w > 0 && box_h > 0;
-    bool ok = this->download_(first, photo, body, code, throttled, retry_after_ms);
-    // Missing, not throttled: remembered as no logo
-    if (!ok && ::espn::logo_403_missing(first.c_str(), code)) {
-      code = 404;
-      throttled = false;
-      retry_after_ms = 0;
-    }
-    // Kept under the dark URL, so lookups still find it
-    const std::string plain = first == url ? ::espn::plain_logo_url(url) : std::string();
-    if (!ok && code == 404 && !plain.empty()) {
-      ESP_LOGD(TAG, "No dark logo, using %s", plain.c_str());
-      ok = this->download_(plain, false, body, plain_code, throttled, retry_after_ms);
-    }
-    ::espn::LogoNote note =
-        ::espn::logo_learned(!::espn::plain_logo_url(url).empty(), first != url, code, plain_code);
+    bool ok = this->download_(url, body, code, throttled, retry_after_ms);
     // Google's stand-in for an airline it lacks
-    if (ok && ::espn::logo_placeholder(first.c_str(), body.data(), body.size())) {
+    bool missing = code == 404;
+    if (ok && ::espn::logo_placeholder(url.c_str(), body.data(), body.size())) {
       ok = false;
-      note = ::espn::LogoNote::NONE;
+      missing = true;
     }
-    if (ok) {
-      ESP_LOGD(TAG, "Downloaded %s (%u bytes, %u ms)", (plain_code == 200 ? plain : first).c_str(),
-               (unsigned) body.size(), (unsigned) (millis() - start));
-    }
+    if (ok)
+      ESP_LOGD(TAG, "Downloaded %s (%u bytes, %u ms)", url.c_str(), (unsigned) body.size(),
+               (unsigned) (millis() - start));
     Decoded img;
     const uint32_t decode_start = millis();
     int decoded = 0;
     if (ok)
-      decoded = photo ? this->decode_photo_(body, box_w, box_h, img) : this->decode_(body, icon, mark, ::espn::logo_thin_mark(first.c_str()), img);
+      decoded = this->decode_(body, icon, mark, img);
     const uint32_t decode_ms = millis() - decode_start;
     // Too thin or faint: asked again in hours
     if (decoded < 0)
-      note = ::espn::LogoNote::NONE;
+      missing = true;
     {
       Locked guard(this->lock_);
       const uint32_t now = millis();
-      ::espn::memo_note(this->memo_, url_key(url), note, now);
+      if (missing)
+        ::espn::memo_put(this->memo_, url_key(url), now);
+      else if (code == 200)
+        ::espn::memo_forget(this->memo_, url_key(url));
       if (decoded > 0) {
         job->pixels = std::move(img.pixels);
         job->image.emplace(job->pixels.data(), img.w, img.h, image::IMAGE_TYPE_RGB565,
-                           img.alpha ? image::TRANSPARENCY_ALPHA_CHANNEL : image::TRANSPARENCY_OPAQUE);
+                           image::TRANSPARENCY_ALPHA_CHANNEL);
         job->state = State::READY;
         ::espn::logo_loaded(job->fails, job->wait_ms);
         this->loaded_ = true;
       } else {
         job->state = State::FAILED;
         job->failed_ms = now;
-        if (note == ::espn::LogoNote::NONE)
+        if (missing)
           job->wait_ms = ::espn::kLogoNoneMs;
         else
           ::espn::logo_failed(job->fails, job->wait_ms, throttled, retry_after_ms, random_uint32());
@@ -376,14 +252,11 @@ void LogoCache::run_() {
       }
     }
     if (decoded > 0) {
-      ESP_LOGD(TAG, "Decoded %ux%u %s to %dx%d in %u ms", (unsigned) img.src_w, (unsigned) img.src_h,
-               photo ? "map" : "logo", img.w, img.h, (unsigned) decode_ms);
-    } else if (decoded < 0 && photo) {
-      ESP_LOGI(TAG, "Map unreadable: %s", url.c_str());
+      ESP_LOGD(TAG, "Decoded %ux%u logo to %dx%d in %u ms", (unsigned) img.src_w, (unsigned) img.src_h, img.w, img.h, (unsigned) decode_ms);
     } else if (decoded < 0) {
       ESP_LOGI(TAG, "Logo unreadable at %u px: %s", (unsigned) icon, url.c_str());
-    } else if (!ok && note == ::espn::LogoNote::NONE) {
-      ESP_LOGI(TAG, "No logo at %s; its badge shows for now", url.c_str());
+    } else if (missing) {
+      ESP_LOGI(TAG, "No logo at %s; its code shows for now", url.c_str());
     } else if (!ok) {
       ESP_LOGW(TAG, "Logo download failed after %u ms: %s", (unsigned) (millis() - start), url.c_str());
     }
@@ -392,10 +265,9 @@ void LogoCache::run_() {
 
 // On a refusal (403 or 429) sets throttled, and retry_after_ms when the reply
 // carried a plain Retry-After.
-bool LogoCache::download_(const std::string &url, bool photo, Bytes &body, int &code, bool &throttled,
-                          uint32_t &retry_after_ms) {
+bool LogoCache::download_(const std::string &url, Bytes &body, int &code, bool &throttled, uint32_t &retry_after_ms) {
   std::vector<http_request::Header> headers = {
-      {"User-Agent", photo && !this->map_agent_.empty() ? this->map_agent_.c_str() : USER_AGENT},
+      {"User-Agent", USER_AGENT},
       {"Accept", "image/png,*/*;q=0.8"},
   };
   code = 0;
@@ -408,7 +280,7 @@ bool LogoCache::download_(const std::string &url, bool photo, Bytes &body, int &
     if (throttled)
       retry_after_ms = ::espn::parse_retry_after_ms(container->get_response_header("retry-after"));
     container->end();
-    if ((code != 404 || ::espn::plain_logo_url(url).empty()) && !::espn::logo_403_missing(url.c_str(), code))
+    if (code != 404)
       ESP_LOGW(TAG, "HTTP %d for %s", code, url.c_str());
     return false;
   }
@@ -466,7 +338,7 @@ void png_draw(pngle_t *p, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const 
 }  // namespace
 
 // pngle itself: runtime_image's decoder feeds the loop's watchdog.
-int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, bool bold, Decoded &out) {
+int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, Decoded &out) {
   uint32_t w = 0, h = 0;
   if (::espn::png_size(body.data(), body.size(), w, h) && !::espn::logo_size_ok(w, h)) {
     ESP_LOGW(TAG, "Logo too large to decode (%ux%u)", (unsigned) w, (unsigned) h);
@@ -525,8 +397,6 @@ int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, bool bold, De
     const std::vector<uint8_t> small = ::espn::logo_icon_shrink(square.data(), side, side, icon);
     out.pixels = Bytes(small.begin(), small.end());
     ::espn::logo_icon_lift(out.pixels.data(), icon, icon, mark);
-    if (bold)
-      ::espn::logo_icon_bold(out.pixels.data(), icon);
     out.w = out.h = icon;
     if (mark && !::espn::logo_icon_usable(out.pixels.data(), icon)) {
       out.pixels = Bytes();
@@ -536,105 +406,10 @@ int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, bool bold, De
   return 1;
 }
 
-namespace {
-
-// One map decode, for pngle's callbacks
-struct MapJob {
-  ::espn::MapCanvas canvas;
-  std::vector<::espn::MapCell, PsramAllocator<::espn::MapCell>> *cells{nullptr};
-  bool bad{false};
-  uint32_t px{0};
-  uint32_t rest_ms{0};
-};
-
-void map_init(pngle_t *p, uint32_t w, uint32_t h) {
-  auto *job = static_cast<MapJob *>(pngle_get_user_data(p));
-  const int bw = job->canvas.bw, bh = job->canvas.bh;
-  if (!job->canvas.setup(w, h, bw, bh)) {
-    job->bad = true;
-    return;
-  }
-  job->cells->assign((size_t) bw * bh, ::espn::MapCell{});
-  job->canvas.cells = job->cells->data();
-}
-
-void map_draw(pngle_t *p, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t rgba[4]) {
-  auto *job = static_cast<MapJob *>(pngle_get_user_data(p));
-  job->canvas.paint(x, y, w, h, rgba);
-  if ((++job->px & 1023) == 0 && ::espn::logo_rest_due(job->rest_ms, millis())) {
-    vTaskDelay(1);
-    job->rest_ms = millis();
-  }
-}
-
-}  // namespace
-
-int LogoCache::decode_map_(const Bytes &body, uint8_t box_w, uint8_t box_h, Decoded &out) {
-  uint32_t w = 0, h = 0;
-  if (!::espn::png_size(body.data(), body.size(), w, h) || w > ::espn::kMapMaxSide || h > ::espn::kMapMaxSide)
-    return -1;
-  if (this->png_ == nullptr) {
-    void *p = heap_caps_malloc_prefer(PNGLE_T_SIZE, 2, MALLOC_CAP_SPIRAM, MALLOC_CAP_DEFAULT);
-    if (p == nullptr) {
-      ESP_LOGW(TAG, "No room for the PNG decoder");
-      return 0;
-    }
-    memset(p, 0, PNGLE_T_SIZE);
-    this->png_ = static_cast<pngle_t *>(p);
-    pngle_reset(this->png_);
-  }
-  std::vector<::espn::MapCell, PsramAllocator<::espn::MapCell>> cells;
-  MapJob job;
-  job.canvas.bw = box_w;
-  job.canvas.bh = box_h;
-  job.cells = &cells;
-  job.rest_ms = millis();
-  pngle_set_init_callback(this->png_, map_init);
-  pngle_set_draw_callback(this->png_, map_draw);
-  pngle_set_user_data(this->png_, &job);
-  bool ok = true;
-  size_t offset = 0;
-  while (offset < body.size() && !job.bad) {
-    int used = pngle_feed(this->png_, body.data() + offset, std::min<size_t>(body.size() - offset, 4096));
-    if (used < 0) {
-      ESP_LOGW(TAG, "Map decode error: %s", pngle_error(this->png_));
-      ok = false;
-    }
-    if (used <= 0)
-      break;
-    offset += (size_t) used;
-  }
-  pngle_reset(this->png_);
-  // Back to the logos' own
-  pngle_set_init_callback(this->png_, png_init);
-  pngle_set_draw_callback(this->png_, png_draw);
-  if (job.bad || job.canvas.cells == nullptr)
-    return -1;
-  if (!ok)
-    return 0;
-  out.pixels.assign((size_t) box_w * box_h * 3, 0);
-  job.canvas.finish(out.pixels.data());
-  out.w = box_w;
-  out.h = box_h;
-  out.src_w = w;
-  out.src_h = h;
-  return 1;
-}
-
-// A boxed picture is a PNG map; else -1
-int LogoCache::decode_photo_(const Bytes &body, uint8_t box_w, uint8_t box_h, Decoded &out) {
-  uint32_t pw = 0, ph = 0;
-  if (!::espn::png_size(body.data(), body.size(), pw, ph))
-    return -1;
-  return this->decode_map_(body, box_w, box_h, out);
-}
-
 bool LogoCache::loop(bool &failed) {
   failed = false;
   if (this->lock_ == nullptr)
     return false;
-  if (this->pending_any_.exchange(false))
-    this->drain_pending_();
   this->retry_pinned_(millis());
   failed = this->failed_.exchange(false);
   return this->loaded_.exchange(false);

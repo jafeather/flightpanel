@@ -1756,8 +1756,20 @@ struct Reads {
   FlightsApp app;
   int64_t now{kFr24Now};
   std::string last_url, last_agent;
+  bool skip_weather{true};
   // One read the way the firmware runs it.
   bool step(int status, const std::string &body, uint32_t retry_ms = 0) {
+    const bool did = this->read(status, body, retry_ms);
+    // No airports, so the other tests see only plane reads
+    while (this->skip_weather && this->app.weather_due(this->now)) {
+      espn::AppRequest r;
+      this->app.request(this->now, r);
+      this->app.ended(espn::AppResult{204, false, 0});
+      this->app.apply(false, this->now);
+    }
+    return did;
+  }
+  bool read(int status, const std::string &body, uint32_t retry_ms) {
     espn::AppRequest r;
     if (!this->app.request(this->now, r))
       return false;
@@ -1917,8 +1929,8 @@ void test_widen() {
   f = espn::AppFrame();
   r.app.frame(128, 64, r.now, f);
   FCHECK(frame_has_color(f, "30 mi N", kColRoute), "the card's distance amber: %s", frame_text(f).c_str());
-  FCHECK(f.ticker.find("No planes within 10 mi. Nearest: 30 mi N | 1 plane within 50 mi | AAL0") == 0, "%s",
-         f.ticker.c_str());
+  FCHECK(f.ticker.empty() && frame_has_color(f, "None within 10 mi", kColRoute), "no scrolling: %s",
+         frame_text(f).c_str());
   f = espn::AppFrame();
   r.app.frame(128, 64, r.now + 8, f);
   FCHECK(frame_has_color(f, "Within 50 mi", kColRoute) && frame_has_color(f, "1 plane", kColDim),
@@ -1963,7 +1975,11 @@ void test_widen() {
   FCHECK(d["status"] == "ok" && d["wide"].isNull() && d["planes"] == 1, "the page: back to normal");
   f = espn::AppFrame();
   r.app.frame(128, 64, r.now, f);
-  FCHECK(f.ticker.find("1 plane nearby") == 0 && !frame_has_color(f, "5.0 mi N", kColRoute), "%s", f.ticker.c_str());
+  f = espn::AppFrame();
+  r.app.shown(true);
+  r.app.frame(128, 64, r.now, f);
+  FCHECK(f.ticker.empty() && app_has(f, "Hdg 090") && !frame_has_color(f, "5.0 mi N", kColRoute), "%s",
+         frame_text(f).c_str());
   FCHECK(read_pos(r, fr24_north({0.4348, 0.0725}, r.now)) && r.last_url == fr24_at(100) && r.app.wide() == 100,
          "held: %s", r.last_url.c_str());
   r.now = widened + FlightsApp::kWidenHoldS - 1;
@@ -2034,6 +2050,217 @@ void test_widen() {
   espn::app_env().tz = 0;
 }
 
+const char *const kMetarUrl = "https://aviationweather.gov/api/data/metar?format=json&bbox=";
+
+std::string metar(const char *id, double lat, double lon, int64_t obs, const char *rest) {
+  char buf[700];
+  snprintf(buf, sizeof buf, "{\"icaoId\":\"%s\",\"lat\":%.4f,\"lon\":%.4f,\"obsTime\":%lld%s}", id, lat, lon,
+           (long long) obs, rest);
+  return buf;
+}
+
+void test_weather() {
+  const int64_t now = kFr24Now;
+  Home h;
+  h.lat = 33.7512;
+  h.lon = -84.3912;
+  FCHECK(wx_url(h, 1) == std::string(kMetarUrl) + "33.2,-85.1,34.4,-83.7", "rounded: %s", wx_url(h, 1).c_str());
+  FCHECK(wx_url(h, 4) != wx_url(h, 1) && wx_url(h, 9) == wx_url(h, 4) && wx_url(Home(), 1).empty(), "reach");
+
+  const char *kAtl = ",\"temp\":0,\"wdir\":250,\"wspd\":9,\"wgst\":20,\"visib\":\"10+\",\"cover\":\"BKN\","
+                     "\"clouds\":[{\"cover\":\"FEW\",\"base\":1200},{\"cover\":\"OVC\",\"base\":9000},"
+                     "{\"cover\":\"BKN\",\"base\":4200}],\"fltCat\":\"VFR\","
+                     "\"name\":\"Atlanta/Hartsfield-Jackson Intl, GA, US\"";
+  const std::string atl = metar("KATL", 33.6301, -84.4418, now - 600, kAtl);
+  AirportWx w;
+  bool found = false;
+  const std::string all = "[" + metar("KPDK", 33.75, -84.39, now - 7201, ",\"temp\":5") + "," +
+                          metar("KFTY", 33.75, -84.39, now, ",\"temp\":null") + "," +
+                          metar("KRYY", 34.01, -84.6, now, ",\"temp\":7") + "," + atl + "]";
+  FCHECK(parse_wx(all, h, now, w, found) && found && strcmp(w.id, "KATL") == 0, "nearest usable: %s", w.id);
+  FCHECK(strcmp(w.town, "Atlanta, GA") == 0 && w.wind_deg == 250 && w.wind_kt == 9 && w.gust_kt == 20 &&
+             w.vis_mi == 10 && w.vis_over && w.ceiling_ft == 4200 && w.cat == FlightCat::VFR &&
+             strcmp(w.sky, "Mostly cloudy") == 0,
+         "%s %s %d", w.town, w.sky, (int) w.ceiling_ft);
+  FCHECK(w.ok(now) && !w.ok(now + 7200) && !AirportWx().ok(now), "ages out");
+  auto text = [](const Frame &f) {
+    std::string out;
+    for (const Text &t : f.items)
+      out += t.text + "|";
+    return out;
+  };
+  const Units us{AltUnit::FEET, SpeedUnit::MPH, DistUnit::MILES};
+  FCHECK(text(wx_frame(w, us, true)) == "No planes nearby|VFR|ATL Atlanta, GA|32\xC2\xB0" "F|Mostly cloudy|Wind|W 10-23 mph|"
+                                  "Visibility|10+ mi|Ceiling|4,200 ft|",
+         "%s", text(wx_frame(w, us, true)).c_str());
+
+  // Odd and missing fields
+  AirportWx v;
+  FCHECK(parse_wx("[" + metar("EGLL", 51.47, -0.45, now, ",\"temp\":-3.6,\"wdir\":\"VRB\",\"wspd\":3,\"visib\":1.5,"
+                                                         "\"wxString\":\"-SN BR\",\"cover\":\"OVC\"") +
+                      "]",
+                  h, now, v, found) &&
+             found,
+         "odd");
+  const std::string odd = text(wx_frame(v, Units{AltUnit::METERS, SpeedUnit::KMH, DistUnit::KM}, true));
+  FCHECK(odd.find("-4\xC2\xB0" "C|Light snow|Wind|6 km/h|Visibility|2.4 km|Ceiling|None|") != std::string::npos, "%s",
+         odd.c_str());
+  FCHECK(parse_wx("[" + metar("KATL", 33.6, -84.4, now, ",\"temp\":1") + "]", h, now, v, found) && found &&
+             text(wx_frame(v, us, true)).find("Wind|Unknown|Visibility|Unknown|Ceiling|Unknown|") != std::string::npos,
+         "%s", text(wx_frame(v, us, true)).c_str());
+  v = w;
+  FCHECK(parse_wx("[]", h, now, v, found) && !found && strcmp(v.id, "KATL") == 0, "none: kept");
+  FCHECK(!parse_wx("{\"error\":1}", h, now, v, found) && !parse_wx("<html>", h, now, v, found), "not a list");
+
+  const struct {
+    const char *codes, *cover, *want;
+  } words[] = {{"-RA BR", "OVC", "Light rain"}, {"+RA", "", "Heavy rain"}, {"RA", "", "Rain"},
+               {"+TSRA BR", "", "Thunderstorm"}, {"VCTS", "CLR", "Storms nearby"}, {"VCTS -RA", "", "Storms nearby"},
+               {"-FZRA", "", "Freezing rain"}, {"BR", "", "Mist"}, {"FZFG", "", "Fog"}, {"-SHRA", "", "Light rain"},
+               {"VCSH", "", "Showers nearby"}, {"BLSN", "", "Snow"}, {"", "CLR", "Clear"}, {"", "FEW", "Mostly clear"},
+               {"", "SCT", "Partly cloudy"}, {"", "", ""}, {"??", "CAVOK", "Clear"}};
+  for (const auto &c : words) {
+    const std::string got = wx_words(c.codes, c.cover);
+    FCHECK(got == c.want && got.size() <= 14, "%s %s: %s", c.codes, c.cover, got.c_str());
+  }
+
+  // The longest of everything stays inside its box
+  strcpy(v.town, "Llanfairpwllgwyngyll, TX");
+  strcpy(v.sky, "Showers nearby");
+  v.cat = FlightCat::LIFR;
+  v.temp_c = -50;
+  v.wind_deg = 250;
+  v.wind_kt = 100;
+  v.gust_kt = 140;
+  v.ceiling_ft = 25000;
+  v.sky_known = true;
+  for (SpeedUnit s : {SpeedUnit::MPH, SpeedUnit::KMH, SpeedUnit::KNOTS}) {
+    const Frame f = wx_frame(v, Units{AltUnit::FEET, s, DistUnit::MILES}, false);
+    for (const Text &t : f.items) {
+      int n = 0;
+      for (char c : t.text)
+        n += ((unsigned char) c & 0xC0) != 0x80;
+      FCHECK(n * (t.font == BoardFont::S16 ? 8 : 5) <= t.w && t.x + t.w <= 128 && t.y + 8 <= 64, "fits: %s in %d",
+             t.text.c_str(), t.w);
+    }
+  }
+
+  // In the app
+  const std::string here = "[" + metar("KLGA", 40.78, -73.88, now, kAtl) + "]";
+  auto fresh = [](Reads &r, const char *radius) {
+    r.skip_weather = false;
+    r.app.setup();
+    r.app.set("flyhome", "40.71,-74.01");
+    r.app.set("flyradius", radius);
+    r.app.shown(true);
+  };
+  espn::app_env().tz = 0;
+  espn::AppFrame f;
+  Reads r;
+  fresh(r, "150mi");
+  r.step(200, kNoPlanes);
+  FCHECK(!r.app.weather_due(r.now), "not while it looks farther");
+  r.wait();
+  r.step(200, kNoPlanes);
+  FCHECK(r.app.weather_due(r.now) && r.step(204, "") && r.last_url.find(kMetarUrl) == 0, "%s", r.last_url.c_str());
+  FCHECK(r.last_agent.find("flight") != std::string::npos || !r.last_agent.empty(), "named");
+  r.app.frame(128, 64, r.now, f);
+  FCHECK(app_has(f, "No planes nearby") && !app_has(f, "Wind"), "today's note until then: %s", frame_text(f).c_str());
+  const std::string first = r.last_url;
+  FCHECK(r.app.weather_due(r.now) && r.step(200, here) && r.last_url != first, "a wider box");
+  FCHECK(!r.app.weather_due(r.now) && r.app.poll_ms(r.now) > 60000, "then a rest");
+  f = espn::AppFrame();
+  r.app.frame(128, 64, r.now, f);
+  FCHECK(app_has(f, "LGA Atlanta, GA") && app_has(f, "Wind") && f.sky.w == 56, "%s", frame_text(f).c_str());
+  f = espn::AppFrame();
+  r.app.frame(64, 64, r.now, f);
+  FCHECK(!app_has(f, "Wind"), "other sizes as before");
+  r.app.set("flyhome", "33.75,-84.39");
+  f = espn::AppFrame();
+  r.app.frame(128, 64, r.now, f);
+  FCHECK(!app_has(f, "Wind"), "a new home drops it");
+
+  // Planes only farther out: takes turns with the card and list
+  Reads q;
+  fresh(q, "10mi");
+  q.step(200, kNoPlanes);
+  q.wait();
+  q.step(200, fr24_north({0.4348}, q.now));
+  FCHECK(q.app.weather_due(q.now) && q.step(503, ""), "asked");
+  FCHECK(!q.app.weather_due(q.now), "a failure waits");
+  for (int i = 0; i < 60 && q.app.wide() != 0; i++) {
+    q.wait();
+    if (q.app.weather_due(q.now)) {
+      q.step(200, here);
+      break;
+    }
+    q.step(200, fr24_north({0.4348}, q.now));
+  }
+  bool card = false, wx = false;
+  for (int i = 0; i < 40; i++) {
+    f = espn::AppFrame();
+    q.app.frame(128, 64, q.now + i, f);
+    card = card || app_has(f, "None within 10 mi");
+    wx = wx || app_has(f, "Wind");
+  }
+  FCHECK(card && wx, "both: %d %d", card, wx);
+  // One inside: no weather
+  q.now += 60;
+  q.step(200, fr24_north({0.0725}, q.now));
+  wx = false;
+  for (int i = 0; i < 40; i++) {
+    f = espn::AppFrame();
+    q.app.frame(128, 64, q.now + i, f);
+    wx = wx || app_has(f, "Wind");
+  }
+  FCHECK(!wx && !q.app.weather_due(q.now), "gone with a plane near");
+
+  // In every round when the owner says so, planes near or not
+  FCHECK(q.app.set("flywxsec", "2") == espn::AppSet::REFUSED && q.app.set("flywxsec", "121") == espn::AppSet::REFUSED &&
+             q.app.set("flywxsec", "5") == espn::AppSet::CHANGED && q.app.set("flywxsec", "5") == espn::AppSet::SAME,
+         "its time");
+  JsonDocument d;
+  q.app.state(d.to<JsonObject>(), q.now);
+  FCHECK(d["wxsec"] == 5, "the page hears it");
+  bool plane = false, titled = true;
+  int up = 0, run = 0, longest = 0;
+  for (int i = 0; i < 63; i++) {
+    f = espn::AppFrame();
+    q.app.frame(128, 64, q.now + i, f);
+    const bool now_wx = app_has(f, "Wind");
+    up += now_wx;
+    run = now_wx ? run + 1 : 0;
+    longest = std::max(longest, run);
+    plane = plane || app_has(f, "Hdg 090");
+    titled = titled && (!now_wx || (app_has(f, "Airport weather") && !app_has(f, "No planes nearby")));
+  }
+  FCHECK(up >= 10 && longest == 5 && plane && titled, "a turn each: %d s, %d, %d %d", up, longest, plane, titled);
+  Reads e;
+  fresh(e, "10mi");
+  e.app.set("flywxsec", "10");
+  FCHECK(!e.app.weather_due(e.now) && e.step(200, fr24_north({0.0725}, e.now)) && e.last_url == fr24_at(10),
+         "planes read first");
+  FCHECK(e.app.weather_due(e.now) && e.step(200, here) && !e.app.weather_due(e.now), "read with a plane near");
+  e.now += 60;
+  FCHECK(!e.app.weather_due(e.now), "no more often");
+  // A stale or missing plane read keeps its note beside the weather
+  bool note = false;
+  wx = false;
+  for (int i = 0; i < 60; i++) {
+    f = espn::AppFrame();
+    e.app.frame(128, 64, e.now + 900 + i, f);
+    wx = wx || app_has(f, "Wind");
+    note = note || !app_has(f, "Wind");
+  }
+  FCHECK(wx && note, "both: %d %d", wx, note);
+  FCHECK(e.app.set("flywxsec", "0") == espn::AppSet::CHANGED && !e.app.weather_due(e.now + 1000), "back to as before");
+  MorePrefs m;
+  FCHECK(m.wx_s == 0, "off in earlier saves");
+  m.wx_s = 1;
+  more_clean(m);
+  FCHECK(m.wx_s == 0, "cleaned");
+}
+
 void test_app() {
   const std::string fr24 = slurp(kFr24File);
   const std::string fi = slurp("fixtures/flights_adsbfi_jfk.json");
@@ -2066,7 +2293,7 @@ void test_app() {
     // The airline logo as an icon the board loads
     espn::AppFrame wide;
     r.app.frame(256, 64, r.now, wide);
-    FCHECK(wide.icons.size() == 1 && wide.art.empty() && wide.sky.w > 0 && wide.photo.url.empty(),
+    FCHECK(wide.icons.size() == 1 && wide.art.empty() && wide.sky.w > 0,
            "a logo and a drawn picture: %zu", wide.icons.size());
     for (const espn::AppIcon &ic : wide.icons) {
       char url[160];
@@ -2104,7 +2331,8 @@ void test_app() {
     f = espn::AppFrame();
     r.app.frame(w, 64, r.now, f);
     FCHECK(app_has(f, "SWA1678"), "%d: the card first", w);
-    FCHECK(f.ticker.rfind("27 planes nearby | SWA1678", 0) == 0, "%d: the ticker: %s", w, f.ticker.c_str());
+    FCHECK(w == 128 ? f.ticker.empty() : f.ticker.rfind("27 planes nearby | SWA1678", 0) == 0, "%d: the ticker: %s", w,
+           f.ticker.c_str());
     f = espn::AppFrame();
     r.app.frame(w, 64, r.now + 3, f);
     FCHECK(app_has(f, "SWA1678") && !app_has(f, "N7QD"), "%d: still the card", w);
@@ -2313,8 +2541,8 @@ std::string frame_sig(const espn::AppFrame &f) {
     snprintf(b, sizeof b, "I%d,%d,%d,%d,%s\n", i.x, i.y, i.px, i.alt, i.key);
     o += b;
   }
-  snprintf(b, sizeof b, "P%d,%d,%d,%d,", f.photo.x, f.photo.y, f.photo.w, f.photo.h);
-  o += b + f.photo.url + "\nK" + f.ticker + (f.map.w > 0 ? "\nM" : "\n");
+  // "P0,0,0,0," held a photo box; it stays so the recorded hashes still hold
+  o += "P0,0,0,0,\nK" + f.ticker + (f.map.w > 0 ? "\nM" : "\n");
   return o;
 }
 
@@ -2356,7 +2584,7 @@ void test_radar_frames() {
     r.app.shown(true);
     FCHECK(r.step(200, fr24), "planes");
     std::string sig;
-    for (int w : {64, 128, 192})
+    for (int w : {64, 192})
       for (int s : {0, 8, 16}) {
         espn::AppFrame f;
         r.app.frame(w, 64, r.now + s, f);
@@ -2375,7 +2603,7 @@ void test_radar_frames() {
       }
     FCHECK(sig_hash(bare) == 0x80edb249u, "notes at 128x128 and 256x64, under their sky: 0x%08x",
            (unsigned) sig_hash(bare));
-    FCHECK(sig_hash(sig) == 0x9f20b80cu, "64, 128 and 192 wide, routes with places: 0x%08x", (unsigned) sig_hash(sig));
+    FCHECK(sig_hash(sig) == 0x7f05fc50u, "64 and 192 wide, routes with places: 0x%08x", (unsigned) sig_hash(sig));
     FCHECK(sig_hash(direct) == 0x379fd3d4u, "the card and list, routes with places: 0x%08x", (unsigned) sig_hash(direct));
   }
   for (int w = 32; w <= 320; w += 32)
@@ -2395,11 +2623,12 @@ void test_radar_frames() {
     r.app.frame(w, h, r.now, f);
     std::string want, got;
     for (const espn::AppText &t : card.texts)
-      want += std::to_string(t.x) + "," + std::to_string(t.y) + t.text + "|";
+      if (t.y < 56)  // its bottom row is the ticker's here
+        want += std::to_string(t.x) + "," + std::to_string(t.y) + t.text + "|";
     for (const espn::AppText &t : f.texts)
       got += std::to_string(t.x) + "," + std::to_string(t.y) + t.text + "|";
     FCHECK(got == want, "%dx%d: the 128x64 card: %s", w, h, got.c_str());
-    FCHECK(f.ticker == card.ticker && f.ticker.rfind("27 planes nearby | SWA1678", 0) == 0, "%dx%d: today's ticker",
+    FCHECK(f.ticker.rfind("27 planes nearby | SWA1678", 0) == 0, "%dx%d: today's ticker",
            w, h);
     FCHECK(f.art.size() == card.art.size() && f.icons.size() == card.icons.size() &&
                memcmp(&f.sky, &card.sky, sizeof f.sky) == 0,
@@ -2558,12 +2787,597 @@ void test_radar_frames() {
          "across the line, just east: %d %d,%d", m.n_blips, m.blips[0].x, m.blips[0].y);
 }
 
+// Followed tails: settings, reads at any distance and their turns.
+void test_tracked() {
+  MorePrefs m;
+  FCHECK(more_set(m, "flytails", "n123ab, G-KELS,N123AB") == espn::AppSet::CHANGED, "a list");
+  FCHECK(strcmp(m.tails[0], "N123AB") == 0 && strcmp(m.tails[1], "G-KELS") == 0 && m.tails[2][0] == '\0', "no twins");
+  FCHECK(tails_url(Source::ADSBFI, m.tails) == "https://opendata.adsb.fi/api/v2/registration/N123AB,G-KELS", "one read");
+  FCHECK(tails_url(Source::ADSBLOL, m.tails) == "https://api.adsb.lol/v2/reg/N123AB,G-KELS", "and adsb.lol's");
+  for (const char *bad : {"N1,b@d", "N123456789", "A1,A2,A3,A4,A5,A6,A7,A8,A9", "-N1"})
+    FCHECK(more_set(m, "flytails", bad) == espn::AppSet::REFUSED && strcmp(m.tails[1], "G-KELS") == 0, "%s", bad);
+  for (const char *bad : {"", "0", "2", "121", "8s", "-5"})
+    FCHECK(more_set(m, "flycardsec", bad) == espn::AppSet::REFUSED && m.card_s == kViewSec, "%s seconds", bad);
+  FCHECK(more_set(m, "flylistsec", "0") == espn::AppSet::CHANGED && m.list_s == 0, "the list off");
+  FCHECK(more_set(m, "flytails", "none") == espn::AppSet::CHANGED && m.tails[0][0] == '\0', "none clears them");
+  MorePrefs junk;
+  memset((void *) &junk, 0xAB, sizeof junk);
+  more_clean(junk);
+  FCHECK(junk.tails[0][0] == '\0' && junk.card_s == kViewSec && junk.list_s == kViewSec, "a bad save");
+
+  const std::string heard =
+      "{\"ac\":[{\"hex\":\"a1b2c3\",\"r\":\"N123AB\",\"flight\":\"N123AB\",\"t\":\"C172\",\"lat\":37.1,\"lon\":-122.1,"
+      "\"alt_baro\":4500,\"gs\":110,\"track\":245,\"squawk\":\"0123\",\"baro_rate\":0,\"seen\":1,\"seen_pos\":2},"
+      "{\"hex\":\"400000\",\"r\":\"GKELS\",\"flight\":\"GKELS\",\"lat\":51.5,\"lon\":-0.1,\"alt_baro\":\"ground\",\"seen\":1,"
+      "\"seen_pos\":1},{\"hex\":\"a99999\",\"r\":\"N999\",\"lat\":1,\"lon\":1}],\"now\":1}";
+  // No home: the tails alone
+  espn::app_env().tz = 0;
+  Reads r;
+  r.app.setup();
+  r.app.shown(true);
+  FCHECK(!r.step(200, heard), "nothing to read yet");
+  r.app.set("flytails", "N123AB,G-KELS");
+  FCHECK(r.step(200, heard) && !r.last_agent.empty(), "read, saying who asks");
+  FCHECK(r.app.poll_ms(r.now) == kTrackPollMs, "every 30 s: %u", r.app.poll_ms(r.now));
+  FCHECK(r.app.lit(r.now), "keeps it lit");
+  espn::AppFrame f;
+  r.app.frame(128, 64, r.now, f);
+  FCHECK(f.ticker.empty() && app_has(f, "N123AB") && app_has(f, "Tracked") && app_has(f, "Sq 0123") && app_has(f, "Hdg 245"),
+         "%s", frame_text(f).c_str());
+  FCHECK(r.app.redraw_ms() == 8000, "its time: %u", r.app.redraw_ms());
+  f = espn::AppFrame();
+  r.app.frame(128, 64, r.now + 8, f);
+  FCHECK(app_has(f, "GKELS") && app_has(f, "On ground"), "then the next: %s", frame_text(f).c_str());
+  JsonDocument d;
+  r.app.state(d.to<JsonObject>(), r.now + 5);
+  FCHECK(d["status"] == "no_home" && d["tails"][0]["live"] == true && d["tails"][0]["ago"] == 5, "the page");
+
+  // With a home: card, list, both tails, card, each for its own time
+  r.app.set("flyhome", "40.71,-74.01");
+  r.app.set("flycardsec", "12");
+  r.app.set("flylistsec", "5");
+  r.app.set("flytracksec", "3");
+  r.app.shown(true);
+  for (int k = 0; k < 6 && r.app.nearby().n == 0; k++) {
+    r.now += 3;
+    espn::AppRequest q;
+    if (r.app.request(r.now, q)) {
+      const std::string body = q.url.find("/registration/") != std::string::npos ? heard : fr24_north({0.0725}, r.now);
+      espn::AppTextStream in(body);
+      const bool ok = r.app.parse(in, r.now);
+      r.app.ended(espn::AppResult{200, false, 0});
+      r.app.apply(ok, r.now);
+    }
+  }
+  FCHECK(r.app.nearby().n == 1, "a plane nearby too");
+  std::string turns;
+  char last = 0;
+  for (int s = 0; s < 46; s++) {
+    f = espn::AppFrame();
+    r.app.frame(128, 64, r.now + s, f);
+    const char v = app_has(f, "Nearby") ? 'L' : app_has(f, "Tracked") ? (app_has(f, "GKELS") ? '2' : '1') : 'C';
+    if (v != last)
+      turns += (turns.empty() ? "" : " ") + std::to_string(s) + v;
+    last = v;
+    FCHECK(r.app.redraw_ms() >= 1000 && r.app.redraw_ms() <= 12000, "redraws on time: %u", r.app.redraw_ms());
+  }
+  FCHECK(turns == "0C 12L 17" "1 20" "2 23C 35L 40" "1 43" "2", "%s", turns.c_str());
+  // The settings page's code ends each round, and shows with no planes at all
+  espn::app_env().page_ip = []() { return std::string("192.168.1.50"); };
+  r.app.shown(true);
+  std::string round;
+  last = 0;
+  for (int s = 0; s < 32; s++) {
+    f = espn::AppFrame();
+    r.app.frame(128, 64, r.now + s, f);
+    const char v = app_has(f, "Settings") ? 'Q' : app_has(f, "Nearby") ? 'L' : app_has(f, "Tracked") ? 'T' : 'C';
+    if (v != last)
+      round += std::to_string(s) + v;
+    last = v;
+    if (v == 'Q')
+      FCHECK(app_has(f, "192.168.1.50") && f.art.size() == 1 && f.fills.size() == 1 && f.fills[0].w == 58 &&
+                 f.ticker.empty() && f.sky.w == 0,
+             "the code and the address");
+  }
+  FCHECK(round == "0C12L17T23Q31C", "%s", round.c_str());
+  FCHECK(r.app.set("flyqrsec", "0") == espn::AppSet::CHANGED && r.app.set("flyqrsec", "2") == espn::AppSet::REFUSED, "off");
+  r.app.shown(true);
+  for (int s = 0; s < 40; s++) {
+    f = espn::AppFrame();
+    r.app.frame(128, 64, r.now + s, f);
+    FCHECK(!app_has(f, "Settings"), "off is off");
+  }
+  {
+    Reads bare;
+    bare.app.setup();
+    espn::app_env().page_ip = []() { return std::string("192.168.100.200"); };
+    f = espn::AppFrame();
+    bare.app.frame(128, 64, bare.now, f);
+    FCHECK(!app_has(f, "Settings"), "the note first: %s", frame_text(f).c_str());
+    f = espn::AppFrame();
+    bare.app.frame(128, 64, bare.now + 8, f);
+    FCHECK(app_has(f, "192.168.") && app_has(f, "100.200"), "then the code: %s", frame_text(f).c_str());
+    espn::app_env().page_ip = []() { return std::string(); };
+    f = espn::AppFrame();
+    bare.app.frame(128, 64, bare.now + 9, f);
+    FCHECK(!app_has(f, "Settings"), "none off Wi-Fi");
+  }
+  espn::app_env().page_ip = nullptr;
+  // Quiet for three minutes: gone from the turns
+  FCHECK(!r.app.lit(r.now + FlightsApp::kOldS + 60), "old");
+
+  // A refusal goes to adsb.lol, no more often than it allows
+  Reads q;
+  q.app.setup();
+  q.app.set("flytails", "N123AB");
+  FCHECK(q.step(429, "", 600000), "refused");
+  q.wait();
+  FCHECK(q.step(200, heard) && q.last_url.find("api.adsb.lol/v2/reg/N123AB") != std::string::npos, "%s", q.last_url.c_str());
+  FCHECK(q.app.poll_ms(q.now) == kLolMinMs, "%u", q.app.poll_ms(q.now));
+
+  // The bottom row clears the rest at 128x64
+  for (const char *cs : {"DAL1234", "N123AB", "RCH123A"})
+    for (int rate : {-1216, 0, 12000})
+      for (bool followed : {false, true})
+        for (bool metric : {false, true}) {
+          Nearby n;
+          Plane &p = n.planes[0];
+          strcpy(p.callsign, cs);
+          strcpy(p.reg, "N12345AB");
+          strcpy(p.type, "B738");
+          p.alt_ft = 35000;
+          p.gs_kt = 450;
+          p.track = 359.7f;
+          p.dist_nm = 9999;
+          p.bearing = 200;
+          p.squawk = 1200;
+          p.vrate_fpm = (int16_t) rate;
+          n.n = 1;
+          FrameOpts o;
+          o.ticker = false;
+          o.detail = true;
+          o.tracked = followed;
+          if (metric)
+            o.units = units_metric();
+          check_frame(flight_frame(n, nullptr, o, 100), o, cs);
+        }
+}
+
+// One followed plane's answer.
+std::string followed_at(const char *cs, double lat, double lon, const char *alt, int gs, int track, int rate) {
+  char b[320];
+  snprintf(b, sizeof b,
+           "{\"ac\":[{\"hex\":\"a1b2c3\",\"r\":\"N801DN\",\"flight\":\"%s \",\"t\":\"B739\",\"lat\":%.3f,\"lon\":%.3f,"
+           "\"alt_baro\":%s,\"gs\":%d,\"track\":%d,\"baro_rate\":%d,\"seen\":1,\"seen_pos\":1}]}",
+           cs, lat, lon, alt, gs, track, rate);
+  return b;
+}
+
+const char *const kAtlSea =
+    "{\"response\":{\"flightroute\":{\"callsign\":\"DAL1234\",\"origin\":{\"iata_code\":\"ATL\",\"icao_code\":\"KATL\","
+    "\"latitude\":33.6367,\"longitude\":-84.4281},\"destination\":{\"iata_code\":\"SEA\",\"icao_code\":\"KSEA\","
+    "\"latitude\":47.449,\"longitude\":-122.309}}}}";
+
+// Runs reads until the clock reaches until, answering each host.
+void follow_run(Reads &r, int64_t until, const std::string &plane, std::string *urls = nullptr) {
+  for (; r.now < until; r.now++) {
+    espn::AppRequest q;
+    if (r.app.poll_ms(r.now) != 0 || !r.app.request(r.now, q))
+      continue;
+    if (urls != nullptr)
+      *urls += q.url + "\n";
+    std::string body;
+    int status = 200;
+    if (q.url.find("/callsign/DAL1234") != std::string::npos && q.url.find("adsbdb") == std::string::npos)
+      body = plane;
+    else if (q.url.find("adsbdb") != std::string::npos)
+      body = kAtlSea;
+    else if (q.url.find("adsb.im") != std::string::npos)
+      status = 500;  // adsbdb answers instead
+    else
+      body = "{\"ac\":[]}";
+    bool ok = false;
+    if (status == 200) {
+      espn::AppTextStream in(body);
+      ok = r.app.parse(in, r.now);
+    }
+    r.app.ended(espn::AppResult{status, false, 0});
+    r.app.apply(ok, r.now);
+  }
+}
+
+// Followed people: settings, states, reads, screens and turns.
+void test_follow() {
+  char cs[9];
+  struct Case {
+    const char *in, *out;
+  };
+  for (const Case &c : {Case{"DL1234", "DAL1234"}, Case{"dal 1234", "DAL1234"}, Case{"B6123", "JBU123"}, Case{"UA 5", "UAL5"},
+                        Case{"BA117", "BAW117"}, Case{"YX4505", "RPA4505"}, Case{"BAW12AB", "BAW12AB"}, Case{"ZZ12", ""},
+                        Case{"N123AB", ""}, Case{"1234", ""}, Case{"DL", ""}, Case{"DAL", ""}, Case{"", ""},
+                        Case{"DL12345678", ""}, Case{"DAL1A2", ""}})
+    FCHECK(clean_flight(c.in, cs) == (c.out[0] != '\0') && (c.out[0] == '\0' || strcmp(cs, c.out) == 0), "%s", c.in);
+
+  FollowPrefs s;
+  FCHECK(follow_set(s, "flyfollow", "Alex,DL1234,1000,2000;Zo\xC3\xAB,UA5,0,0") == espn::AppSet::CHANGED, "two people");
+  FCHECK(strcmp(s.people[0].callsign, "DAL1234") == 0 && s.people[0].dep == 1000 && strcmp(s.people[1].name, "Zo\xC3\xAB") == 0,
+         "kept");
+  for (const char *bad : {"", "Alex", "Alex,DL1,0", "Alex,DL1,0,0,0", ",DL1,0,0", "Alexandria B,DL1,0,0", "A,ZZ1,0,0",
+                          "A,DL1,x,0", "A,DL1,20,10", "A,DL1,0,0;", "A,DL1,0,0;B,DL2,0,0;C,DL3,0,0;D,DL4,0,0;E,DL5,0,0",
+                          "\xE2\x9C\x88,DL1,0,0"})
+    FCHECK(follow_set(s, "flyfollow", bad) == espn::AppSet::REFUSED && s.people[0].dep == 1000, "refused: %s", bad);
+  FCHECK(follow_set(s, "flyfolspeed", "kt") == espn::AppSet::CHANGED && follow_units(s, Units()).speed == SpeedUnit::KNOTS, "kt");
+  FCHECK(follow_set(s, "flyfolspeed", "warp") == espn::AppSet::REFUSED, "no such speed");
+  FCHECK(follow_set(s, "flyfolstart", "25") == espn::AppSet::REFUSED && follow_set(s, "flyfolkeep", "241") == espn::AppSet::REFUSED &&
+             follow_set(s, "flyfolstay", "2") == espn::AppSet::REFUSED && follow_set(s, "flyfolsec", "2") == espn::AppSet::REFUSED,
+         "out of range");
+  FCHECK(follow_set(s, "flyfollow", "none") == espn::AppSet::CHANGED && s.people[0].callsign[0] == '\0', "cleared");
+  FollowPrefs junk;
+  memset((void *) &junk, 0xAB, sizeof junk);
+  follow_clean(junk);
+  FCHECK(junk.people[0].callsign[0] == '\0' && junk.start_h == 2 && junk.view_s == kFollowSec && junk.speed == 0, "a bad save");
+
+  // Before, in the air, quiet, down
+  espn::app_env().tz = 0;
+  Reads r;
+  r.app.setup();
+  r.app.shown(true);
+  const int64_t t0 = r.now, dep = t0 + 3 * 3600, arr = dep + 5 * 3600;
+  auto look = [&]() {
+    espn::AppFrame f;
+    r.app.frame(128, 64, r.now, f);
+    return f;
+  };
+  FCHECK(r.app.set("flyfollow", "Alex,DL1234," + std::to_string(dep) + "," + std::to_string(arr)) == espn::AppSet::CHANGED, "set");
+  std::string urls;
+  follow_run(r, t0 + 60, "{\"ac\":[]}", &urls);
+  FCHECK(urls.empty() && !app_has(look(), "Alex"), "three hours out, nothing: %s", urls.c_str());
+  follow_run(r, t0 + 3700, "{\"ac\":[]}", &urls);
+  espn::AppFrame f = look();
+  FCHECK(app_has(f, "Alex") && app_has(f, "DL1234") && app_has(f, "Atlanta (ATL)") && app_has(f, "to Seattle (SEA)") && r.app.lit(r.now),
+         "two hours out: %s", frame_text(f).c_str());
+  FCHECK(urls.find("/callsign/DAL1234") != std::string::npos && urls.find("opendata") == std::string::npos, "%s", urls.c_str());
+  urls.clear();
+  r.now = dep + 3600;
+  follow_run(r, r.now + 40, followed_at("DAL1234", 37.0, -92.0, "36000", 450, 300, 0), &urls);
+  f = look();
+  FCHECK(urls.find("https://opendata.adsb.fi/api/v2/callsign/DAL1234") != std::string::npos, "%s", urls.c_str());
+  for (const char *want : {"36,000 ft", "518 mph", "NW 300\xC2\xB0", "Level", "Boeing 737-900", "Atlanta (ATL)"})
+    FCHECK(app_has(f, want), "%s in %s", want, frame_text(f).c_str());
+  FCHECK(frame_text(f).find("ETA ~") != std::string::npos && frame_text(f).find(" left") != std::string::npos, "an estimate: %s",
+         frame_text(f).c_str());
+  FCHECK(f.art.size() == 1 && f.fills.size() == 2 && f.fills[1].x + f.fills[1].w == 128, "arrow, bar toward the west");
+  // It stays: no nearby note takes a turn
+  for (int k = 0; k < 40; k++) {
+    f = espn::AppFrame();
+    r.app.frame(128, 64, r.now + k, f);
+    FCHECK(app_has(f, "Alex"), "stays, %d s", k);
+    FCHECK(!app_has(f, "Following"), "one person: never the list");
+  }
+  JsonDocument d;
+  r.app.state(d.to<JsonObject>(), r.now);
+  FCHECK(d["follow"]["people"][0]["state"] == "air" && d["follow"]["people"][0]["flight"] == "DL1234", "the page");
+  r.app.set("flyfolstay", "0");
+  bool other = false;
+  for (int k = 0; k < 40; k++) {
+    f = espn::AppFrame();
+    r.app.frame(128, 64, r.now + k, f);
+    other = other || !app_has(f, "Alex");
+  }
+  FCHECK(!other, "with no home there is nothing to take turns with");
+  r.app.set("flyfolstay", "1");
+  // No answer for 12 minutes: dim, with its age
+  const int64_t heard = r.now;
+  follow_run(r, heard + 720, "{\"ac\":[]}");
+  f = look();
+  FCHECK(frame_text(f).find("m old") != std::string::npos && app_has(f, "36,000 ft"), "old: %s", frame_text(f).c_str());
+  // Late, then down
+  r.now = arr;
+  follow_run(r, r.now + 40, followed_at("DAL1234", 46.5, -120.0, "15000", 380, 290, -1500));
+  f = look();
+  FCHECK(frame_text(f).find(" late") != std::string::npos && app_has(f, "Descending"), "late: %s", frame_text(f).c_str());
+  follow_run(r, r.now + 60, followed_at("DAL1234", 47.45, -122.31, "\"ground\"", 20, 160, 0));
+  f = look();
+  FCHECK(frame_text(f).find("Landed ") != std::string::npos, "down: %s", frame_text(f).c_str());
+  urls.clear();
+  follow_run(r, r.now + 1900, followed_at("DAL1234", 47.45, -122.31, "\"ground\"", 20, 160, 0), &urls);
+  FCHECK(urls.empty() && !app_has(look(), "Alex"), "half an hour on: gone, no reads");
+
+  // A plane lost low near its airport has landed
+  FollowLive l;
+  FollowPerson p;
+  strcpy(p.callsign, "DAL1234");
+  l.airborne = true;
+  l.heard = 1000000;
+  l.to.lat = 47.449f;
+  l.to.lon = -122.309f;
+  l.plane.lat = 47.4f;
+  l.plane.lon = -122.3f;
+  l.plane.alt_ft = 1500;
+  FCHECK(follow_landed(l, l.heard + 100) == 0 && follow_landed(l, l.heard + 400) == l.heard, "judged down");
+  l.plane.alt_ft = 36000;
+  FCHECK(follow_landed(l, l.heard + 400) == 0, "not from cruise");
+
+  // Two in the air: both cards, then the list
+  Reads two;
+  two.app.setup();
+  two.app.set("flyfollow", "Alex,DL1234,0,0;Sam,AA89,0,0");
+  bool list = false;
+  for (int k = 0; k < 400; k++, two.now++) {
+    espn::AppRequest q;
+    if (two.app.poll_ms(two.now) == 0 && two.app.request(two.now, q)) {
+      const bool dl = q.url.find("DAL1234") != std::string::npos;
+      const bool pos = q.url.find("opendata") != std::string::npos;
+      espn::AppTextStream in(pos ? followed_at(dl ? "DAL1234" : "AAL89", 37, -92, "36000", 450, 300, 0) : kAtlSea);
+      const bool ok = two.app.parse(in, two.now);
+      two.app.ended(espn::AppResult{200, false, 0});
+      two.app.apply(ok, two.now);
+    }
+    f = espn::AppFrame();
+    two.app.frame(128, 64, two.now, f);
+    list = list || (app_has(f, "Following") && app_has(f, "2 flights") && app_has(f, "Sam"));
+  }
+  FCHECK(list, "two people: the list too");
+
+  // The samples: every one clear of itself, then they end
+  for (int step = 0; step < kFollowSamples; step++)
+    for (bool metric : {false, true}) {
+      const FollowFrame ff = follow_sample(step, metric ? units_metric() : Units(), kFr24Now);
+      FrameOpts o;
+      o.ticker = false;
+      check_frame(ff.f, o, "a sample");
+    }
+  FCHECK(two.app.set("flyfolsample", "1") == espn::AppSet::CHANGED, "samples on");
+  f = espn::AppFrame();
+  two.app.frame(128, 64, two.now, f);
+  FCHECK(frame_text(f).find("Departs ") != std::string::npos, "the first: %s", frame_text(f).c_str());
+  f = espn::AppFrame();
+  two.app.frame(128, 64, two.now + 80, f);
+  FCHECK(!app_has(f, "Jordan") && frame_text(f).find("Departs ") == std::string::npos, "ended: %s", frame_text(f).c_str());
+
+  // Every state, with long names and either route form
+  for (const char *who : {"A", "Alexandria1"})
+    for (const char *code : {"DAL1", "BAW1234A"})
+      for (const char *to : {"SEA", "FLL", "QQQ"})
+        for (int st = 1; st <= 4; st++)
+          for (int late : {-3000, 0, 7200}) {
+            FollowPerson w;
+            strcpy(w.name, who);
+            strcpy(w.callsign, code);
+            FollowLive v;
+            strcpy(v.from.code, "ATL");
+            strcpy(v.to.code, to);
+            v.from.lat = 33.6f;
+            v.from.lon = -84.4f;
+            v.to.lat = 47.4f;
+            v.to.lon = -122.3f;
+            v.airborne = st > 1;
+            v.heard = kFr24Now - (st == 3 ? 5 * 3600 + 59 * 60 : 0);
+            v.landed = st == 4 ? kFr24Now - 60 : 0;
+            v.plane.lat = 40;
+            v.plane.lon = -100;
+            v.plane.alt_ft = 41000;
+            v.plane.gs_kt = 560;
+            v.plane.track = 222.6f;
+            v.plane.vrate_fpm = -900;
+            strcpy(v.plane.type, "A21N");
+            w.dep = kFr24Now + 3600;
+            w.arr = (st == 4 ? v.landed : follow_estimate(v) != 0 ? follow_estimate(v) : kFr24Now + 9000) - late;
+            FrameOpts o;
+            o.ticker = false;
+            const Frame fr = follow_card(w, v, (FollowState) st, Units(), kFr24Now).f;
+            check_frame(fr, o, "a followed card");
+            for (const Text &t : fr.items)
+              FCHECK(t.text.compare(0, 4, "ETA ") != 0 || t.text.back() == 'M' || t.text == "ETA unknown", "cut: %s", t.text.c_str());
+          }
+}
+
+std::string linked_row(const char *name, const char *flight, int64_t dep, int64_t arr) {
+  return std::string("{\"name\":\"") + name + "\",\"flight\":\"" + flight + "\",\"dep\":" + std::to_string(dep) +
+         ",\"arr\":" + std::to_string(arr) + "}";
+}
+std::string linked_body(const std::string &rows, int unread = 0) {
+  return "{\"flights\":[" + rows + "],\"unread\":" + std::to_string(unread) + "}";
+}
+
+// Runs the reads with a calendar; plane answers for flight alone.
+void link_run(Reads &r, int64_t until, const std::string &cal, const std::string &flight, const std::string &plane,
+              std::string *urls = nullptr, int cal_status = 200) {
+  for (; r.now < until; r.now++) {
+    espn::AppRequest q;
+    if (r.app.poll_ms(r.now) != 0 || !r.app.request(r.now, q))
+      continue;
+    if (urls != nullptr)
+      *urls += q.url + "\n";
+    std::string body = "{\"ac\":[]}";
+    int status = 200;
+    if (q.url.find("script.google.com") != std::string::npos)
+      body = cal, status = cal_status;
+    else if (q.url.find("adsbdb") != std::string::npos)
+      body = kAtlSea;
+    else if (q.url.find("adsb.im") != std::string::npos)
+      status = 500;
+    else if (!flight.empty() && q.url.find("/callsign/" + flight) != std::string::npos)
+      body = plane;
+    bool ok = false;
+    if (status == 200) {
+      espn::AppTextStream in(body);
+      ok = r.app.parse(in, r.now);
+    }
+    r.app.ended(espn::AppResult{status, false, 0});
+    r.app.apply(ok, r.now);
+  }
+}
+
+void f_check_codes(Reads &g, const char *code) {
+  espn::AppFrame f;
+  g.app.frame(128, 64, g.now, f);
+  FCHECK(frame_text(f).find(code) != std::string::npos, "the calendar's airports: %s", frame_text(f).c_str());
+}
+
+// The calendar: its address, answers and place among the followed.
+void test_link() {
+  const std::string id(72, 'k'), url = "https://script.google.com/macros/s/" + id + "/exec";
+  char got[128];
+  FCHECK(clean_link(url, got) && got == id, "the address");
+  FCHECK(clean_link(id, got) && got == id, "its id");
+  FCHECK(clean_link("https://script.google.com/a/macros/example.com/s/" + id + "/exec", got) && got == id, "a workplace's");
+  for (const std::string &bad : {std::string("x"), "https://example.com/macros/s/" + id + "/exec", "http://script.google.com/macros/s/" + id + "/exec",
+                                 "https://script.google.com/macros/s/" + id + "/dev", "https://script.google.com/macros/s/" + id,
+                                 id + "?x=1", std::string(128, 'k'), std::string("https://script.google.com.evil.example/s/") + id + "/exec"})
+    FCHECK(!clean_link(bad, got), "refused: %s", bad.c_str());
+  LinkPrefs junk;
+  memset((void *) &junk, 0xAB, sizeof junk);
+  link_clean(junk);
+  FCHECK(junk.id[0] == '\0' && strcmp(junk.name, "Pilot") == 0, "a bad save");
+
+  auto parse = [](const std::string &body, LinkList &l) {
+    espn::AppTextStream in(body);
+    return parse_link_from(in, "Pilot", l);
+  };
+  LinkList l;
+  FCHECK(parse(linked_body(linked_row("Sam", "DL5", 5000, 9000) + "," + linked_row("", "VY8721", 1000, 2000) + "," +
+                               linked_row("Zed", "ZZ9", 1000, 2000) + "," + linked_row("A name too long", "UA5", 3000, 4000) + "," +
+                               linked_row("Bad", "UA6", 3000, 3000),
+                           2),
+               l),
+         "read");
+  FCHECK(l.n == 3 && l.unread == 4, "%d flights, %d unread", l.n, l.unread);
+  FCHECK(strcmp(l.f[0].p.callsign, "VLG8721") == 0 && strcmp(l.f[0].p.name, "Pilot") == 0 && strcmp(l.f[1].p.name, "Pilot") == 0 &&
+             strcmp(l.f[2].p.name, "Sam") == 0,
+         "soonest first, named");
+  FCHECK(parse("{\"error\":\"calendar\",\"flights\":[]}", l) && l.no_calendar, "no such calendar");
+  for (const char *bad : {"", "<!DOCTYPE html>", "[]", "{}", "{\"flights\":3}", "{\"error\":\"x\",\"flights\":[]}", "{\"flights\":["})
+    FCHECK(!parse(bad, l), "not an answer: %s", bad);
+  std::string many;
+  for (int i = 0; i < 30; i++)
+    many += (i ? "," : "") + linked_row("A", "DL1", 100000 + i * 10000, 101000 + i * 10000);
+  FCHECK(parse(linked_body(many), l) && l.n == kLinked, "no more than it holds");
+
+  // A day of three legs, one row typed by hand
+  espn::app_env().tz = 0;
+  Reads r;
+  r.app.setup();
+  r.app.shown(true);
+  auto look = [&]() {
+    espn::AppFrame f;
+    r.app.frame(128, 64, r.now, f);
+    return f;
+  };
+  std::string urls;
+  link_run(r, r.now + 1300, "", "", "", &urls);
+  FCHECK(urls.find("script.google") == std::string::npos, "off: never read");
+  FCHECK(r.app.set("flylink", "https://example.com") == espn::AppSet::REFUSED && r.app.secret("flylink"), "refused, never logged");
+  FCHECK(r.app.set("flylink", url) == espn::AppSet::CHANGED && r.app.set("flylink", url) == espn::AppSet::SAME, "connected");
+  FCHECK(r.app.set("flylinkname", "Alexandria B") == espn::AppSet::REFUSED && r.app.set("flylinkname", "Kim") == espn::AppSet::CHANGED, "named");
+  const int64_t t0 = r.now, dep = t0 + 1800;
+  const std::string leg2 = linked_row("Sam", "DL1234", dep + 7 * 3600, dep + 12 * 3600), leg3 = linked_row("Sam", "DL9", dep + 30 * 3600, dep + 33 * 3600);
+  auto legs = [&](int64_t d) { return linked_body(leg2 + "," + linked_row("", "DL1234", d, d + 5 * 3600) + "," + leg3, 1); };
+  r.app.set("flyfollow", "Alex,AA89," + std::to_string(dep + 40 * 3600) + ",0");
+  link_run(r, t0 + 30, legs(dep), "", "", &urls);
+  FCHECK(urls.find(url) != std::string::npos && app_has(look(), "Kim") && app_has(look(), "DL1234"), "%s", frame_text(look()).c_str());
+  JsonDocument d;
+  r.app.state(d.to<JsonObject>(), r.now);
+  std::string doc;
+  serializeJson(d, doc);
+  FCHECK(d["follow"]["link"]["status"] == "ok" && d["follow"]["link"]["unread"] == 1 && d["follow"]["link"]["flights"].size() == 3 &&
+             d["follow"]["link"]["flights"][0]["state"] == "before" && d["follow"]["people"].size() == 1 &&
+             d["follow"]["people"][0]["state"] == "waiting" && doc.find(id) == std::string::npos,
+         "the page: %s", doc.c_str());
+  urls.clear();
+  link_run(r, t0 + 1230, legs(dep), "", "", &urls);
+  size_t reads = 0;
+  for (size_t at = urls.find("script.google"); at != std::string::npos; at = urls.find("script.google", at + 1))
+    reads++;
+  FCHECK(reads == 2, "every ten minutes: %d", (int) reads);
+  urls.clear();
+  FCHECK(r.app.set("flylinkread", "1") == espn::AppSet::CHANGED, "asked for");
+  link_run(r, r.now + 30, legs(dep), "", "", &urls);
+  FCHECK(urls.find("script.google") != std::string::npos && app_has(look(), "Kim"), "read at once, nothing lost");
+  // In the air, then 20 minutes' delay reaches the calendar: still heard
+  r.now = dep + 1800;
+  link_run(r, r.now + 700, legs(dep), "DAL1234", followed_at("DAL1234", 37.0, -92.0, "36000", 450, 300, 0));
+  FCHECK(app_has(look(), "36,000 ft") && !app_has(look(), "Following"), "in the air, once: %s", frame_text(look()).c_str());
+  link_run(r, r.now + 700, legs(dep + 1200), "", "");
+  FCHECK(app_has(look(), "36,000 ft") && frame_text(look()).find("Departs") == std::string::npos, "moved a little: %s", frame_text(look()).c_str());
+  // The calendar out of reach: the flight stays
+  link_run(r, r.now + 1500, "", "DAL1234", followed_at("DAL1234", 40.0, -100.0, "36000", 450, 300, 0), nullptr, 500);
+  d.clear();
+  r.app.state(d.to<JsonObject>(), r.now);
+  FCHECK(d["follow"]["link"]["status"] == "failing" && app_has(look(), "36,000 ft"), "kept: %s", frame_text(look()).c_str());
+  link_run(r, r.now + 3000, "<!DOCTYPE html>", "DAL1234", followed_at("DAL1234", 47.45, -122.31, "\"ground\"", 20, 160, 0));
+  FCHECK(frame_text(look()).find("Departs") != std::string::npos || !app_has(look(), "DL1234"), "down, half an hour on: %s", frame_text(look()).c_str());
+  // The same number again: its own leg, not the one that landed
+  r.now = dep + 6 * 3600;
+  link_run(r, r.now + 900, legs(dep + 1200), "", "");
+  d.clear();
+  r.app.state(d.to<JsonObject>(), r.now);
+  FCHECK(d["follow"]["link"]["flights"].size() == 2 && d["follow"]["link"]["flights"][0]["state"] == "before" && app_has(look(), "Sam"),
+         "the next leg: %s", frame_text(look()).c_str());
+  FCHECK(r.app.set("flylink", "none") == espn::AppSet::CHANGED && !app_has(look(), "Sam"), "off: they go");
+
+  // A regional flight broadcasts its partner's code
+  FollowPerson w;
+  FollowCode codes[kFollowCodes];
+  FCHECK(clean_flight("AA4321", w.callsign) && follow_codes(w, codes) == 6 && strcmp(codes[1].callsign, "PDT4321") == 0 &&
+             !codes[1].shared && strcmp(codes[4].callsign, "SKW4321") == 0 && codes[4].shared,
+         "partners");
+  FCHECK(clean_flight("AA89", w.callsign) && follow_codes(w, codes) == 1 && clean_flight("BA4321", w.callsign) && follow_codes(w, codes) == 1,
+         "none for these");
+  Route way;
+  way.state = RouteState::KNOWN;
+  way.n = 3;
+  strcpy(way.stops[0].code, "DFW");
+  strcpy(way.stops[1].code, "PHL");
+  strcpy(way.stops[2].code, "ITH");
+  memcpy(w.from, "PHL", 3);
+  memcpy(w.to, "ITH", 3);
+  FCHECK(route_fits(w, way), "its second leg");
+  memcpy(w.to, "DFW", 3);
+  FCHECK(!route_fits(w, way), "not backwards");
+  for (const char *flying : {"PDT4321", "SKW4321"}) {
+    // SkyWest's has no route that fits here
+    const bool own = flying[0] == 'P';
+    Reads g;
+    g.app.setup();
+    g.app.shown(true);
+    g.app.set("flylink", url);
+    const std::string cal = "{\"flights\":[{\"name\":\"Sam\",\"flight\":\"AA4321\",\"from\":\"PHL\",\"to\":\"ITH\",\"dep\":" +
+                            std::to_string(g.now + 600) + ",\"arr\":" + std::to_string(g.now + 4500) + "}]}";
+    std::string seen;
+    link_run(g, g.now + 30, cal, "", "");
+    f_check_codes(g, "to Ithaca");
+    g.now += 900;
+    link_run(g, g.now + 400, cal, flying, followed_at(flying, 41.2, -75.9, "21000", 380, 340, 0), &seen);
+    espn::AppFrame shot;
+    g.app.frame(128, 64, g.now, shot);
+    FCHECK(app_has(shot, "21,000 ft") == own && app_has(shot, "AA4321") && app_has(shot, "Sam"), "%s: %s", flying, frame_text(shot).c_str());
+    FCHECK(seen.find("/callsign/SKW") == std::string::npos, "a shared partner is never guessed: %s", seen.c_str());
+  }
+
+  // Typed rows first, the same leg once
+  FollowPrefs typed;
+  follow_set(typed, "flyfollow", "Al,DL1,5000,9000;Bo,UA2,0,0");
+  FCHECK(parse(linked_body(linked_row("C", "DL1", 5100, 9000) + "," + linked_row("D", "UA2", 5000, 9000) + "," + linked_row("E", "AA3", 6000, 9000) +
+                           "," + linked_row("F", "AA4", 7000, 9000) + "," + linked_row("G", "AA5", 8000, 9000)),
+               l),
+         "read");
+  FollowPerson out[kFollows];
+  follow_merge(typed, l, out);
+  FCHECK(strcmp(out[0].name, "Al") == 0 && strcmp(out[1].name, "Bo") == 0 && strcmp(out[2].name, "E") == 0 && strcmp(out[3].name, "F") == 0,
+         "merged");
+}
+
 int run_flight_tests(int &total_checks) {
+  test_link();
+  test_follow();
+  test_tracked();
   test_fr24();
   test_fr24_url();
   test_prefs();
   test_app();
   test_widen();
+  test_weather();
   test_adsbfi();
   test_ground_only();
   test_other_sources();

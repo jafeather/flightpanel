@@ -202,6 +202,50 @@ std::string local_url(const std::string &entered, const Home &h) {
   return s.substr(0, at) + circle + (end == std::string::npos ? "" : s.substr(end));
 }
 
+bool clean_tail(const std::string &in, char out[kTailMax + 1]) {
+  size_t n = 0;
+  bool digit = false;
+  for (unsigned char c : in) {
+    if (c == ' ')
+      continue;
+    c = (unsigned char) toupper(c);
+    if (n >= kTailMax || !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c == '-' && n > 0)))
+      return false;
+    digit = digit || c != '-';
+    out[n++] = (char) c;
+  }
+  out[n] = '\0';
+  return n >= 2 && digit && out[n - 1] != '-';
+}
+
+bool same_tail(const char *a, const char *b) {
+  if (*b == '\0')
+    return false;
+  for (;;) {
+    while (*a == '-')
+      a++;
+    while (*b == '-')
+      b++;
+    if (toupper((unsigned char) *a) != toupper((unsigned char) *b))
+      return false;
+    if (*a == '\0')
+      return true;
+    a++;
+    b++;
+  }
+}
+
+std::string tails_url(Source s, const char (&tails)[kTails][kTailMax + 1]) {
+  std::string list;
+  for (const auto &t : tails)
+    if (t[0] != '\0')
+      list += (list.empty() ? "" : ",") + std::string(t);
+  if (list.empty())
+    return "";
+  return s == Source::ADSBLOL ? std::string("https://") + kAdsbLolHost + "/v2/reg/" + list
+                              : std::string("https://") + kAdsbFiHost + "/api/v2/registration/" + list;
+}
+
 uint32_t feed_gap_ms(Source s) {
   switch (s) {
     case Source::ADSBLOL:
@@ -1803,6 +1847,41 @@ int card_left(Frame &f, const Card &c) {
   return ax;
 }
 
+// 128x64's bottom row: what the card above leaves out.
+void detail_row(Frame &f, const Card &c, const Plane &p, const FrameOpts &o) {
+  const int y = 56;
+  if (p.emergency) {
+    put(f, 0, y, 128, BoardFont::S8, Align::CENTER, kColAlert,
+        emergency_squawk(p.squawk) ? "Emergency " + std::to_string(p.squawk) : "Emergency");
+    return;
+  }
+  if (o.wide_nm > 0) {
+    put(f, 0, y, 128, BoardFont::S8, Align::CENTER, kColRoute, "None within " + reach_text(o.own_nm, o.units.dist));
+    return;
+  }
+  if (o.tracked)
+    put(f, 1, y, 40, BoardFont::S8, Align::LEFT, kColRoute, "Tracked");
+  else if (c.reg != c.label && c.reg != c.tail && c.reg != c.who)
+    put(f, 1, y, 40, BoardFont::S8, Align::LEFT, kColDim, c.reg);
+  // Climb or descent, else the transponder's code
+  std::string mid;
+  if (p.tier == Tier::AIR && std::abs((int) p.vrate_fpm) >= 100) {
+    const bool m = o.units.alt == AltUnit::METERS;
+    const float v = m ? p.vrate_fpm * kFtM / 60.0f : (float) p.vrate_fpm;
+    mid = m ? fmt("%+.1fm/s", v) : fmt("%+.0ffpm", v);
+  } else if (p.squawk != 0) {
+    char sq[12];
+    snprintf(sq, sizeof sq, "Sq %04u", (unsigned) p.squawk);
+    mid = sq;
+  }
+  put(f, 43, y, 45, BoardFont::S8, Align::CENTER, kColDim, mid);
+  if (p.track >= 0) {
+    char hd[12];
+    snprintf(hd, sizeof hd, "Hdg %03d", (int) std::lround(p.track) % 360);
+    put(f, 89, y, 38, BoardFont::S8, Align::RIGHT, kColDim, hd);
+  }
+}
+
 // Full screen: logo, big flight and route, the plane doubled.
 void card_tall(Frame &f, const Card &c) {
   const int x0 = c.brand != nullptr ? kLogoBigPx + 3 : 1, tw = 127 - x0;
@@ -1875,7 +1954,7 @@ int card_wide(Frame &f, const Card &c, const Nearby &n, const FrameOpts &o) {
   rows(f, n, o.card, x0, 8, lw >= 128 ? 128 : 64, o.ticker ? o.h - 8 : o.h, o);
   // The card's plane alone: say so
   if (n.n == 1)
-    put(f, x0, 24, lw, BoardFont::S8, Align::CENTER, kColDim, "No others");
+    put(f, x0, 24, lw, BoardFont::S8, Align::CENTER, kColDim, o.tracked ? "Tracked plane" : "No others");
   return ax;
 }
 
@@ -1919,8 +1998,11 @@ Frame flight_frame(const Nearby &near, RouteCache *routes, const FrameOpts &o, u
     list_frame(f, near, opts);
   else if (opts.w < 128)
     compact(f, c, near, opts);
-  else
+  else {
     card_left(f, c);
+    if (opts.detail)
+      detail_row(f, c, near.planes[opts.card], opts);
+  }
   if (opts.ticker)
     f.ticker = flight_ticker(near, routes, opts, now_s);
   return f;
@@ -2003,7 +2085,10 @@ std::string flight_ticker(const Nearby &near, RouteCache *routes, const FrameOpt
   if (o.wide_nm > 0)
     out = "No planes within " + reach_text(o.own_nm, o.units.dist) + ". Nearest: " +
           where_text(near.planes[0], o.units.dist, Fmt::FULL) + " | ";
-  out += count_text(near) + (near.tier == Tier::GROUND        ? " on the ground"
+  if (o.tracked)
+    out += "Tracked plane";
+  else
+    out += count_text(near) + (near.tier == Tier::GROUND        ? " on the ground"
                              : o.wide_nm > 0 ? " within " + reach_text(o.wide_nm, o.units.dist)
                                              : std::string(" nearby"));
   for (size_t k = 0; k < near.n && k < planes; k++) {
